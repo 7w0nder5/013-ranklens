@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ranklens"
-version = "1.1.0"
+version = "1.2.0"
 description = "Offline regression gates and label sensitivity analysis for ranked retrieval"
 requires-python = ">=3.11"
 readme = "README.md"

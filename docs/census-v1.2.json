@@ -1,0 +1,1108 @@
+{
+  "semantics": "archived_relation",
+  "scope": "finite archived relations only",
+  "archives_sha256": {
+    "scifact.zip": "536e14446a0ba56ed1398ab1055f39fe852686ecad24a6306c80c490fa8e0165",
+    "nfcorpus.zip": "efe5be03f8c5b86a5870102d0599d227c8c6e2484328e68c6522560385671b0b",
+    "nfcorpus.tar.gz": "e2325ace35d02185a22e96bb52e72e62f2caf45a4975757c81a1c4087d8c59e9",
+    "scifact-original.tar.gz": "11c621288d41ac144d29b13b0f8503b3820b7d6e8b1f6ff24dff335c196d76be",
+    "claims_with_citances.jsonl": "a12af8640b5079dc6ceccbf1a31e755b28158643ddd1928f91b92caa0c388704"
+  },
+  "original_reviews_completed": false,
+  "original_release_authorized": false,
+  "metadata_member_sha256": "8151419a85d7dabe076c0b38d9cf4cb96ad59dec3c3b1be1781b2b75c1d93195",
+  "relation_definitions": {
+    "scifact": "Published citation membership in claims_dev. Not-listed is not a relevance judgment.",
+    "nfcorpus": "Direct medical URL or one internal hop within the frozen crawl. Conflicts retained. No path is not a relevance judgment."
+  },
+  "policy": {
+    "k": 10,
+    "margin": 0.02,
+    "max_lost_rate": 0.05,
+    "min_queries": 30,
+    "require_judged": true
+  },
+  "datasets": {
+    "scifact": {
+      "queries": 300,
+      "documents": 5183,
+      "pairs": 1554900,
+      "query_ids_sha256": "baa4c5ec793edbb5173815db5afbca79aca7f32c9498be84b4de3363f7e82d71",
+      "document_ids_sha256": "07590b0c35c31a15fda4883f8e9ebbcacf55ae74bd97d0bd95c743ee4191a2d7",
+      "forward_sha256": "1ca778d2916713a90c683d90bba58dedd2ab40aacafd2791625815a3ce01ebcc",
+      "reverse_sha256": "7bf3e236b00a147e53881ca65fd23a341f04a73d4ba3d6fb5b0c9fd765f39564",
+      "histogram": {
+        "0": 1554561,
+        "1": 339
+      },
+      "matrix_sha256": "f4d48380de226ba4aa2aaab8646036debbd2858874639e4ff6a3378da716d719",
+      "repeated_citation_occurrences": 1,
+      "queries_with_exact_context": 193,
+      "verified_cv_partitions": 5,
+      "cv_claims": 1109,
+      "review_pool_pairs": 3798,
+      "review_pool_relations": 0,
+      "conflicts": 0,
+      "pool_conflicts": 0,
+      "reference_sha256": "69022b581e812a2571e06295ced490c3810bdacd4a69bc59ac1f12fafa35f2cf",
+      "archive_study_sha256": "ab16ca005d7669b742cf305a270c9633b1b84f8728cc37e9c4a020843ab8dd99",
+      "witnesses_sha256": "20c143f4354ecdfd32da6d8a1bb2aa7ec910e8d0d000d90b5abb35a70418ea0d",
+      "ledger_sha256": "332896ce1fe0f59250eb70ce1a6503843a3232a6c17f099ddad07dddaa3d416a",
+      "witness_file_sha256": "ebb69fbcd85e149820cd1f9b7d9864d9273bc39133646085081f1b75281b84f2",
+      "disputes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "comparisons": {
+        "WidePool": {
+          "summary": {
+            "base": {
+              "ndcg": 0.6601993721550043,
+              "recall": 0.7842777777777777,
+              "mrr": 0.6257685185185186,
+              "hit": 0.8033333333333333
+            },
+            "trial": {
+              "ndcg": 0.6913543578468127,
+              "recall": 0.8405555555555555,
+              "mrr": 0.6490740740740741,
+              "hit": 0.8533333333333334
+            },
+            "delta": {
+              "ndcg": 0.03115498569180834,
+              "recall": 0.056277777777777774,
+              "mrr": 0.02330555555555556,
+              "hit": 0.05
+            },
+            "n": 300,
+            "wins": 56,
+            "ties": 206,
+            "losses": 38,
+            "ci": [
+              0.013513680902403366,
+              0.049243554080732464
+            ],
+            "lost_hits": 6,
+            "lost_upper": 0.03909105868095859,
+            "unjudged": 0,
+            "judgment_range": [
+              0.03115498569180834,
+              0.03115498569180834
+            ]
+          },
+          "slices": {
+            "seen": {
+              "base": {
+                "ndcg": 0.6467473819702895,
+                "recall": 0.7810374149659864,
+                "mrr": 0.6097161483641075,
+                "hit": 0.8010204081632653
+              },
+              "trial": {
+                "ndcg": 0.6788033065605917,
+                "recall": 0.8452380952380952,
+                "mrr": 0.6288629737609329,
+                "hit": 0.8571428571428571
+              },
+              "delta": {
+                "ndcg": 0.0320559245903023,
+                "recall": 0.06420068027210885,
+                "mrr": 0.019146825396825398,
+                "hit": 0.05612244897959184
+              },
+              "n": 196,
+              "wins": 37,
+              "ties": 132,
+              "losses": 27,
+              "ci": [
+                0.011480024936526771,
+                0.054091228021718944
+              ],
+              "lost_hits": 4,
+              "lost_upper": 0.04609028878047784,
+              "unjudged": 0,
+              "judgment_range": [
+                0.0320559245903023,
+                0.0320559245903023
+              ]
+            },
+            "unseen": {
+              "base": {
+                "ndcg": 0.6855511998108132,
+                "recall": 0.7903846153846155,
+                "mrr": 0.6560210622710623,
+                "hit": 0.8076923076923077
+              },
+              "trial": {
+                "ndcg": 0.7150082621939214,
+                "recall": 0.8317307692307693,
+                "mrr": 0.6871642246642247,
+                "hit": 0.8461538461538461
+              },
+              "delta": {
+                "ndcg": 0.029457062383108187,
+                "recall": 0.041346153846153845,
+                "mrr": 0.031143162393162394,
+                "hit": 0.038461538461538464
+              },
+              "n": 104,
+              "wins": 19,
+              "ties": 74,
+              "losses": 11,
+              "ci": [
+                -0.00023020210700399233,
+                0.06232689089980645
+              ],
+              "lost_hits": 2,
+              "lost_upper": 0.059298263223977576,
+              "unjudged": 0,
+              "judgment_range": [
+                0.029457062383108187,
+                0.029457062383108187
+              ]
+            }
+          },
+          "gate": {
+            "status": "inconclusive",
+            "margin": 0.02,
+            "min_queries": 30,
+            "max_lost_rate": 0.05,
+            "reasons": [
+              "slice 'unseen': hit-loss upper bound exceeds budget"
+            ],
+            "require_judged": true
+          },
+          "original_gate": {
+            "status": "inconclusive",
+            "margin": 0.02,
+            "min_queries": 30,
+            "max_lost_rate": 0.05,
+            "reasons": [
+              "incomplete judgments in the top-k union",
+              "slice 'unseen': hit-loss upper bound exceeds budget"
+            ],
+            "require_judged": true
+          },
+          "original_unjudged": 3798
+        },
+        "Window": {
+          "summary": {
+            "base": {
+              "ndcg": 0.6601993721550043,
+              "recall": 0.7842777777777777,
+              "mrr": 0.6257685185185186,
+              "hit": 0.8033333333333333
+            },
+            "trial": {
+              "ndcg": 0.6685811711323791,
+              "recall": 0.7842777777777777,
+              "mrr": 0.6356732804232804,
+              "hit": 0.8033333333333333
+            },
+            "delta": {
+              "ndcg": 0.008381798977374781,
+              "recall": 0.0,
+              "mrr": 0.009904761904761906,
+              "hit": 0.0
+            },
+            "n": 300,
+            "wins": 35,
+            "ties": 235,
+            "losses": 30,
+            "ci": [
+              -0.003643155054552727,
+              0.020766134862977285
+            ],
+            "lost_hits": 0,
+            "lost_upper": 0.009936081944457711,
+            "unjudged": 0,
+            "judgment_range": [
+              0.008381798977374781,
+              0.008381798977374781
+            ]
+          },
+          "slices": {
+            "seen": {
+              "base": {
+                "ndcg": 0.6467473819702895,
+                "recall": 0.7810374149659864,
+                "mrr": 0.6097161483641075,
+                "hit": 0.8010204081632653
+              },
+              "trial": {
+                "ndcg": 0.6560385803127629,
+                "recall": 0.7810374149659864,
+                "mrr": 0.6219003077421444,
+                "hit": 0.8010204081632653
+              },
+              "delta": {
+                "ndcg": 0.009291198342473342,
+                "recall": 0.0,
+                "mrr": 0.012184159378036928,
+                "hit": 0.0
+              },
+              "n": 196,
+              "wins": 23,
+              "ties": 152,
+              "losses": 21,
+              "ci": [
+                -0.004101127658392226,
+                0.023757852926927985
+              ],
+              "lost_hits": 0,
+              "lost_upper": 0.015168135514885524,
+              "unjudged": 0,
+              "judgment_range": [
+                0.009291198342473342,
+                0.009291198342473342
+              ]
+            },
+            "unseen": {
+              "base": {
+                "ndcg": 0.6855511998108132,
+                "recall": 0.7903846153846155,
+                "mrr": 0.6560210622710623,
+                "hit": 0.8076923076923077
+              },
+              "trial": {
+                "ndcg": 0.6922191307539638,
+                "recall": 0.7903846153846155,
+                "mrr": 0.6616300366300366,
+                "hit": 0.8076923076923077
+              },
+              "delta": {
+                "ndcg": 0.006667930943150569,
+                "recall": 0.0,
+                "mrr": 0.005608974358974361,
+                "hit": 0.0
+              },
+              "n": 104,
+              "wins": 12,
+              "ties": 83,
+              "losses": 9,
+              "ci": [
+                -0.013281024240717358,
+                0.02764183619664676
+              ],
+              "lost_hits": 0,
+              "lost_upper": 0.02839420551657657,
+              "unjudged": 0,
+              "judgment_range": [
+                0.006667930943150569,
+                0.006667930943150569
+              ]
+            }
+          },
+          "gate": {
+            "status": "pass",
+            "margin": 0.02,
+            "min_queries": 30,
+            "max_lost_rate": 0.05,
+            "reasons": [],
+            "require_judged": true
+          },
+          "original_gate": {
+            "status": "inconclusive",
+            "margin": 0.02,
+            "min_queries": 30,
+            "max_lost_rate": 0.05,
+            "reasons": [
+              "incomplete judgments in the top-k union"
+            ],
+            "require_judged": true
+          },
+          "original_unjudged": 2740
+        }
+      }
+    },
+    "nfcorpus": {
+      "queries": 323,
+      "documents": 3633,
+      "pairs": 1173459,
+      "query_ids_sha256": "6778186887db52ede15d04f15607996335fa40e40492404290b378c7c2b7b374",
+      "document_ids_sha256": "3e539ac6069dd176f349d5980ece467620d666ccf422228e5a532a9964d74d6f",
+      "forward_sha256": "a8239eec88a362971ec6304e1dfa5c2eaf71bcf770019e58018f7d80369587f1",
+      "reverse_sha256": "8d070d05075eafb3026f8607796e5201aa65678508cbf0e9a14dd281f6df3c3d",
+      "histogram": {
+        "0": 1160582,
+        "1": 12301,
+        "2": 576
+      },
+      "matrix_sha256": "d09b3a3923ee209a7bcf298bfb37f1b29936c50de47e61475285e22fc95376f3",
+      "direct_url_edges": 5355,
+      "unresolved_http_urls": 35,
+      "queries_with_unresolved_http_urls": 33,
+      "marginal_without_path": 2919,
+      "conflict_queries": 45,
+      "review_pool_pairs": 3172,
+      "review_pool_relations": 16,
+      "conflicts": 543,
+      "pool_conflicts": 16,
+      "reference_sha256": "8016b3a3fe755ed369b548f7734cc40cd627495a03d2d93d181a6bb18b65329d",
+      "archive_study_sha256": "b38e36c1583df4405508b9a66c84573f08d4646824dd7f010e687b590043d7ac",
+      "witnesses_sha256": "810f6275a5cb2e9b0bec44e4b68147f8cd88ce4d640ffed11a62254c003dd977",
+      "ledger_sha256": "ab8e8039c8bf5d47153592308dce3c82fa9eb135a938e51e286271a3c013ea07",
+      "witness_file_sha256": "c335bda1b5ff3cfa807d65e13a070977de064e5e2a15236588d81d0feb2f6adc",
+      "disputes_sha256": "0311ee69f8fae622d8eb3a52b3d7e5097bb37eff26ac966560cc4edc016a6118",
+      "comparisons": {
+        "WidePool": {
+          "summary": {
+            "base": {
+              "ndcg": 0.3117753393059258,
+              "recall": 0.14389833981205857,
+              "mrr": 0.5276856356577719,
+              "hit": 0.6811145510835913
+            },
+            "trial": {
+              "ndcg": 0.32487537971965186,
+              "recall": 0.15323593975366823,
+              "mrr": 0.5322546562484642,
+              "hit": 0.7058823529411765
+            },
+            "delta": {
+              "ndcg": 0.013100040413726076,
+              "recall": 0.009337599941609643,
+              "mrr": 0.004569020590692418,
+              "hit": 0.02476780185758514
+            },
+            "n": 323,
+            "wins": 94,
+            "ties": 154,
+            "losses": 75,
+            "ci": [
+              0.002667472214908887,
+              0.02460040681578066
+            ],
+            "lost_hits": 7,
+            "lost_upper": 0.04031940204476954,
+            "unjudged": 0,
+            "judgment_range": [
+              0.013100040413726076,
+              0.013100040413726076
+            ]
+          },
+          "slices": {
+            "all": {
+              "base": {
+                "ndcg": 0.3117753393059258,
+                "recall": 0.14389833981205857,
+                "mrr": 0.5276856356577719,
+                "hit": 0.6811145510835913
+              },
+              "trial": {
+                "ndcg": 0.32487537971965186,
+                "recall": 0.15323593975366823,
+                "mrr": 0.5322546562484642,
+                "hit": 0.7058823529411765
+              },
+              "delta": {
+                "ndcg": 0.013100040413726076,
+                "recall": 0.009337599941609643,
+                "mrr": 0.004569020590692418,
+                "hit": 0.02476780185758514
+              },
+              "n": 323,
+              "wins": 94,
+              "ties": 154,
+              "losses": 75,
+              "ci": [
+                0.002667472214908887,
+                0.02460040681578066
+              ],
+              "lost_hits": 7,
+              "lost_upper": 0.04031940204476954,
+              "unjudged": 0,
+              "judgment_range": [
+                0.013100040413726076,
+                0.013100040413726076
+              ]
+            }
+          },
+          "gate": {
+            "status": "pass",
+            "margin": 0.02,
+            "min_queries": 30,
+            "max_lost_rate": 0.05,
+            "reasons": [],
+            "require_judged": true
+          },
+          "original_gate": {
+            "status": "inconclusive",
+            "margin": 0.02,
+            "min_queries": 30,
+            "max_lost_rate": 0.05,
+            "reasons": [
+              "incomplete judgments in the top-k union"
+            ],
+            "require_judged": true
+          },
+          "original_unjudged": 3172,
+          "dispute_sensitivity": {
+            "overall": {
+              "n": 323,
+              "variable_edges": 543,
+              "worst_delta": 0.012531320891594602,
+              "worst_lower": 0.002154382333299583,
+              "most_lost": 7,
+              "highest_upper": 0.04031940204476954,
+              "within_budgets": true
+            },
+            "slice all": {
+              "n": 323,
+              "variable_edges": 543,
+              "worst_delta": 0.012531320891594602,
+              "worst_lower": 0.002154382333299583,
+              "most_lost": 7,
+              "highest_upper": 0.04031940204476954,
+              "within_budgets": true
+            }
+          },
+          "open_link_stress": {
+            "overall": {
+              "n": 323,
+              "variable_edges": 115966,
+              "worst_delta": -0.006972228733387269,
+              "worst_lower": -0.02155184003102233,
+              "most_lost": 13,
+              "highest_upper": 0.06322872974732985,
+              "within_budgets": false
+            },
+            "slice all": {
+              "n": 323,
+              "variable_edges": 115966,
+              "worst_delta": -0.006972228733387269,
+              "worst_lower": -0.02155184003102233,
+              "most_lost": 13,
+              "highest_upper": 0.06322872974732985,
+              "within_budgets": false
+            }
+          }
+        },
+        "Window": {
+          "summary": {
+            "base": {
+              "ndcg": 0.3117753393059258,
+              "recall": 0.14389833981205857,
+              "mrr": 0.5276856356577719,
+              "hit": 0.6811145510835913
+            },
+            "trial": {
+              "ndcg": 0.31413455718539485,
+              "recall": 0.14389833981205857,
+              "mrr": 0.5308860386259767,
+              "hit": 0.6811145510835913
+            },
+            "delta": {
+              "ndcg": 0.0023592178794690547,
+              "recall": 0.0,
+              "mrr": 0.003200402968204826,
+              "hit": 0.0
+            },
+            "n": 323,
+            "wins": 63,
+            "ties": 202,
+            "losses": 58,
+            "ci": [
+              -0.001282726571978843,
+              0.006158114107440935
+            ],
+            "lost_hits": 0,
+            "lost_upper": 0.00923183543252408,
+            "unjudged": 0,
+            "judgment_range": [
+              0.0023592178794690547,
+              0.0023592178794690547
+            ]
+          },
+          "slices": {
+            "all": {
+              "base": {
+                "ndcg": 0.3117753393059258,
+                "recall": 0.14389833981205857,
+                "mrr": 0.5276856356577719,
+                "hit": 0.6811145510835913
+              },
+              "trial": {
+                "ndcg": 0.31413455718539485,
+                "recall": 0.14389833981205857,
+                "mrr": 0.5308860386259767,
+                "hit": 0.6811145510835913
+              },
+              "delta": {
+                "ndcg": 0.0023592178794690547,
+                "recall": 0.0,
+                "mrr": 0.003200402968204826,
+                "hit": 0.0
+              },
+              "n": 323,
+              "wins": 63,
+              "ties": 202,
+              "losses": 58,
+              "ci": [
+                -0.001282726571978843,
+                0.006158114107440935
+              ],
+              "lost_hits": 0,
+              "lost_upper": 0.00923183543252408,
+              "unjudged": 0,
+              "judgment_range": [
+                0.0023592178794690547,
+                0.0023592178794690547
+              ]
+            }
+          },
+          "gate": {
+            "status": "pass",
+            "margin": 0.02,
+            "min_queries": 30,
+            "max_lost_rate": 0.05,
+            "reasons": [],
+            "require_judged": true
+          },
+          "original_gate": {
+            "status": "inconclusive",
+            "margin": 0.02,
+            "min_queries": 30,
+            "max_lost_rate": 0.05,
+            "reasons": [
+              "incomplete judgments in the top-k union"
+            ],
+            "require_judged": true
+          },
+          "original_unjudged": 1896,
+          "dispute_sensitivity": {
+            "overall": {
+              "n": 323,
+              "variable_edges": 543,
+              "worst_delta": 0.0021842673163820596,
+              "worst_lower": -0.0014213576961918724,
+              "most_lost": 0,
+              "highest_upper": 0.00923183543252408,
+              "within_budgets": true
+            },
+            "slice all": {
+              "n": 323,
+              "variable_edges": 543,
+              "worst_delta": 0.0021842673163820596,
+              "worst_lower": -0.0014213576961918724,
+              "most_lost": 0,
+              "highest_upper": 0.00923183543252408,
+              "within_budgets": true
+            }
+          },
+          "open_link_stress": {
+            "overall": {
+              "n": 323,
+              "variable_edges": 115966,
+              "worst_delta": -0.000929762585200951,
+              "worst_lower": -0.004759229985181727,
+              "most_lost": 0,
+              "highest_upper": 0.00923183543252408,
+              "within_budgets": true
+            },
+            "slice all": {
+              "n": 323,
+              "variable_edges": 115966,
+              "worst_delta": -0.000929762585200951,
+              "worst_lower": -0.004759229985181727,
+              "most_lost": 0,
+              "highest_upper": 0.00923183543252408,
+              "within_budgets": true
+            }
+          }
+        }
+      },
+      "pool_pairs_in_affected_queries": 286
+    }
+  },
+  "supplementary_scifact": {
+    "queries": 275,
+    "documents": 5183,
+    "pairs": 1425325,
+    "query_ids_sha256": "40b87a08612bc2b245730c4bbf51ffd22abfa1092ea734dd48ea3e6ec9b19749",
+    "document_ids_sha256": "07590b0c35c31a15fda4883f8e9ebbcacf55ae74bd97d0bd95c743ee4191a2d7",
+    "forward_sha256": "bb9b9895b971bd0b72a19186f3cb74a81a41a2ee83e48731c8e1e46844dbfe4c",
+    "reverse_sha256": "c458356d94848d9e09b90e7c8bde61cf92f4e186143778af5b6dc4216e5ddcca",
+    "histogram": {
+      "0": 1425007,
+      "1": 318
+    },
+    "matrix_sha256": "12233400ab4e457035b087f727735781ed83a3d2b777042deb2ae070f96e8b84",
+    "ledger_sha256": "fc7a31f3b9eea9a7bd835d7777b0ccb72eb91b6b7781ab9f4aed11fb08f2b6f3",
+    "additional": {
+      "WidePool": {
+        "summary": {
+          "base": {
+            "ndcg": 0.6879806844796594,
+            "recall": 0.8184242424242424,
+            "mrr": 0.6548455988455988,
+            "hit": 0.8363636363636363
+          },
+          "trial": {
+            "ndcg": 0.7061822258683371,
+            "recall": 0.838,
+            "mrr": 0.6687186147186147,
+            "hit": 0.850909090909091
+          },
+          "delta": {
+            "ndcg": 0.018201541388677592,
+            "recall": 0.019575757575757576,
+            "mrr": 0.013873015873015872,
+            "hit": 0.014545454545454545
+          },
+          "n": 275,
+          "wins": 45,
+          "ties": 201,
+          "losses": 29,
+          "ci": [
+            0.002666661844215129,
+            0.03450277173117187
+          ],
+          "lost_hits": 5,
+          "lost_upper": 0.037847041440998555,
+          "unjudged": 0,
+          "judgment_range": [
+            0.018201541388677592,
+            0.018201541388677592
+          ]
+        },
+        "slices": {
+          "seen": {
+            "base": {
+              "ndcg": 0.6798982486230293,
+              "recall": 0.8143518518518519,
+              "mrr": 0.6440542328042328,
+              "hit": 0.8277777777777777
+            },
+            "trial": {
+              "ndcg": 0.7030397341071439,
+              "recall": 0.8384259259259259,
+              "mrr": 0.6630731922398589,
+              "hit": 0.85
+            },
+            "delta": {
+              "ndcg": 0.023141485484114512,
+              "recall": 0.024074074074074074,
+              "mrr": 0.0190189594356261,
+              "hit": 0.022222222222222223
+            },
+            "n": 180,
+            "wins": 32,
+            "ties": 129,
+            "losses": 19,
+            "ci": [
+              0.002101227668915422,
+              0.04633265461553714
+            ],
+            "lost_hits": 3,
+            "lost_upper": 0.04251002239935217,
+            "unjudged": 0,
+            "judgment_range": [
+              0.023141485484114512,
+              0.023141485484114512
+            ]
+          },
+          "unseen": {
+            "base": {
+              "ndcg": 0.7032947734711692,
+              "recall": 0.826140350877193,
+              "mrr": 0.6752923976608186,
+              "hit": 0.8526315789473684
+            },
+            "trial": {
+              "ndcg": 0.7121364207842823,
+              "recall": 0.8371929824561404,
+              "mrr": 0.6794152046783627,
+              "hit": 0.8526315789473684
+            },
+            "delta": {
+              "ndcg": 0.008841647313112898,
+              "recall": 0.01105263157894737,
+              "mrr": 0.004122807017543859,
+              "hit": 0.0
+            },
+            "n": 95,
+            "wins": 13,
+            "ties": 72,
+            "losses": 10,
+            "ci": [
+              -0.01151316755707928,
+              0.030758656045214335
+            ],
+            "lost_hits": 2,
+            "lost_upper": 0.06478893031450506,
+            "unjudged": 0,
+            "judgment_range": [
+              0.008841647313112898,
+              0.008841647313112898
+            ]
+          }
+        },
+        "gate": {
+          "status": "inconclusive",
+          "margin": 0.02,
+          "min_queries": 30,
+          "max_lost_rate": 0.05,
+          "reasons": [
+            "slice 'unseen': hit-loss upper bound exceeds budget"
+          ],
+          "require_judged": true
+        },
+        "sha256": "20173a82c119c488e4a2ce832765adf8741c83b71377f4307cbac6845bf49f96"
+      },
+      "Window": {
+        "summary": {
+          "base": {
+            "ndcg": 0.6879806844796594,
+            "recall": 0.8184242424242424,
+            "mrr": 0.6548455988455988,
+            "hit": 0.8363636363636363
+          },
+          "trial": {
+            "ndcg": 0.7009145360439806,
+            "recall": 0.8184242424242424,
+            "mrr": 0.6684891774891775,
+            "hit": 0.8363636363636363
+          },
+          "delta": {
+            "ndcg": 0.012933851564321076,
+            "recall": 0.0,
+            "mrr": 0.013643578643578643,
+            "hit": 0.0
+          },
+          "n": 275,
+          "wins": 38,
+          "ties": 215,
+          "losses": 22,
+          "ci": [
+            0.0015308487738923053,
+            0.024503712068864748
+          ],
+          "lost_hits": 0,
+          "lost_upper": 0.010834451820454763,
+          "unjudged": 0,
+          "judgment_range": [
+            0.012933851564321076,
+            0.012933851564321076
+          ]
+        },
+        "slices": {
+          "seen": {
+            "base": {
+              "ndcg": 0.6798982486230293,
+              "recall": 0.8143518518518519,
+              "mrr": 0.6440542328042328,
+              "hit": 0.8277777777777777
+            },
+            "trial": {
+              "ndcg": 0.6942818071178838,
+              "recall": 0.8143518518518519,
+              "mrr": 0.6594047619047618,
+              "hit": 0.8277777777777777
+            },
+            "delta": {
+              "ndcg": 0.01438355849485447,
+              "recall": 0.0,
+              "mrr": 0.0153505291005291,
+              "hit": 0.0
+            },
+            "n": 180,
+            "wins": 26,
+            "ties": 140,
+            "losses": 14,
+            "ci": [
+              -0.0002629758083545333,
+              0.02963218826529737
+            ],
+            "lost_hits": 0,
+            "lost_upper": 0.016505228195662743,
+            "unjudged": 0,
+            "judgment_range": [
+              0.01438355849485447,
+              0.01438355849485447
+            ]
+          },
+          "unseen": {
+            "base": {
+              "ndcg": 0.7032947734711692,
+              "recall": 0.826140350877193,
+              "mrr": 0.6752923976608186,
+              "hit": 0.8526315789473684
+            },
+            "trial": {
+              "ndcg": 0.7134818119039534,
+              "recall": 0.826140350877193,
+              "mrr": 0.6857017543859649,
+              "hit": 0.8526315789473684
+            },
+            "delta": {
+              "ndcg": 0.010187038432784117,
+              "recall": 0.0,
+              "mrr": 0.0104093567251462,
+              "hit": 0.0
+            },
+            "n": 95,
+            "wins": 12,
+            "ties": 75,
+            "losses": 8,
+            "ci": [
+              -0.005750285581708361,
+              0.02750078356964286
+            ],
+            "lost_hits": 0,
+            "lost_upper": 0.031042011867954866,
+            "unjudged": 0,
+            "judgment_range": [
+              0.010187038432784117,
+              0.010187038432784117
+            ]
+          }
+        },
+        "gate": {
+          "status": "pass",
+          "margin": 0.02,
+          "min_queries": 30,
+          "max_lost_rate": 0.05,
+          "reasons": [],
+          "require_judged": true
+        },
+        "sha256": "20173a82c119c488e4a2ce832765adf8741c83b71377f4307cbac6845bf49f96"
+      }
+    },
+    "combined": {
+      "WidePool": {
+        "summary": {
+          "base": {
+            "ndcg": 0.6734860867450568,
+            "recall": 0.800608695652174,
+            "mrr": 0.6396749482401656,
+            "hit": 0.8191304347826087
+          },
+          "trial": {
+            "ndcg": 0.6984459469005853,
+            "recall": 0.8393333333333334,
+            "mrr": 0.6584692891649414,
+            "hit": 0.8521739130434782
+          },
+          "delta": {
+            "ndcg": 0.024959860155528413,
+            "recall": 0.03872463768115942,
+            "mrr": 0.018794340924775707,
+            "hit": 0.03304347826086956
+          },
+          "n": 575,
+          "wins": 101,
+          "ties": 407,
+          "losses": 67,
+          "ci": [
+            0.012927608559756745,
+            0.03765476930985934
+          ],
+          "lost_hits": 11,
+          "lost_upper": 0.03146674712433227,
+          "unjudged": 0,
+          "judgment_range": [
+            0.024959860155528413,
+            0.024959860155528413
+          ]
+        },
+        "slices": {
+          "seen": {
+            "base": {
+              "ndcg": 0.6626174777083033,
+              "recall": 0.7969858156028369,
+              "mrr": 0.6261545930428909,
+              "hit": 0.8138297872340425
+            },
+            "trial": {
+              "ndcg": 0.6904058516626644,
+              "recall": 0.8419769503546098,
+              "mrr": 0.6452402060114826,
+              "hit": 0.8537234042553191
+            },
+            "delta": {
+              "ndcg": 0.027788373954361335,
+              "recall": 0.044991134751773056,
+              "mrr": 0.01908561296859169,
+              "hit": 0.0398936170212766
+            },
+            "n": 376,
+            "wins": 69,
+            "ties": 261,
+            "losses": 46,
+            "ci": [
+              0.012925277329696975,
+              0.04385987203120549
+            ],
+            "lost_hits": 7,
+            "lost_upper": 0.03468286390876216,
+            "unjudged": 0,
+            "judgment_range": [
+              0.027788373954361335,
+              0.027788373954361335
+            ]
+          },
+          "unseen": {
+            "base": {
+              "ndcg": 0.6940217500506817,
+              "recall": 0.8074539363484087,
+              "mrr": 0.6652209459998405,
+              "hit": 0.8291457286432161
+            },
+            "trial": {
+              "ndcg": 0.7136372826265057,
+              "recall": 0.8343383584589614,
+              "mrr": 0.6834649437664513,
+              "hit": 0.8492462311557789
+            },
+            "delta": {
+              "ndcg": 0.019615532575824,
+              "recall": 0.026884422110552763,
+              "mrr": 0.018243997766610832,
+              "hit": 0.020100502512562814
+            },
+            "n": 199,
+            "wins": 32,
+            "ties": 146,
+            "losses": 21,
+            "ci": [
+              0.0009938970672649526,
+              0.03848668830588387
+            ],
+            "lost_hits": 4,
+            "lost_upper": 0.04540449927445965,
+            "unjudged": 0,
+            "judgment_range": [
+              0.019615532575824,
+              0.019615532575824
+            ]
+          }
+        },
+        "gate": {
+          "status": "pass",
+          "margin": 0.02,
+          "min_queries": 30,
+          "max_lost_rate": 0.05,
+          "reasons": [],
+          "require_judged": true
+        },
+        "sha256": "868a21757e8b5904fe68c9e4dce8fd634d81bfeb55531c1350372fa24db2a363"
+      },
+      "Window": {
+        "summary": {
+          "base": {
+            "ndcg": 0.6734860867450568,
+            "recall": 0.800608695652174,
+            "mrr": 0.6396749482401656,
+            "hit": 0.8191304347826087
+          },
+          "trial": {
+            "ndcg": 0.6840449543509711,
+            "recall": 0.800608695652174,
+            "mrr": 0.651367839889579,
+            "hit": 0.8191304347826087
+          },
+          "delta": {
+            "ndcg": 0.010558867605914313,
+            "recall": 0.0,
+            "mrr": 0.01169289164941339,
+            "hit": 0.0
+          },
+          "n": 575,
+          "wins": 73,
+          "ties": 450,
+          "losses": 52,
+          "ci": [
+            0.002459872268095687,
+            0.01899164706506322
+          ],
+          "lost_hits": 0,
+          "lost_upper": 0.00519642082105581,
+          "unjudged": 0,
+          "judgment_range": [
+            0.010558867605914313,
+            0.010558867605914313
+          ]
+        },
+        "slices": {
+          "seen": {
+            "base": {
+              "ndcg": 0.6626174777083033,
+              "recall": 0.7969858156028369,
+              "mrr": 0.6261545930428909,
+              "hit": 0.8138297872340425
+            },
+            "trial": {
+              "ndcg": 0.6743465080386186,
+              "recall": 0.7969858156028369,
+              "mrr": 0.6398545677136103,
+              "hit": 0.8138297872340425
+            },
+            "delta": {
+              "ndcg": 0.011729030330315372,
+              "recall": 0.0,
+              "mrr": 0.013699974670719352,
+              "hit": 0.0
+            },
+            "n": 376,
+            "wins": 49,
+            "ties": 292,
+            "losses": 35,
+            "ci": [
+              0.002180433056521698,
+              0.022148692500915574
+            ],
+            "lost_hits": 0,
+            "lost_upper": 0.00793571767705218,
+            "unjudged": 0,
+            "judgment_range": [
+              0.011729030330315372,
+              0.011729030330315372
+            ]
+          },
+          "unseen": {
+            "base": {
+              "ndcg": 0.6940217500506817,
+              "recall": 0.8074539363484087,
+              "mrr": 0.6652209459998405,
+              "hit": 0.8291457286432161
+            },
+            "trial": {
+              "ndcg": 0.7023696569310945,
+              "recall": 0.8074539363484087,
+              "mrr": 0.6731215601818616,
+              "hit": 0.8291457286432161
+            },
+            "delta": {
+              "ndcg": 0.008347906880412814,
+              "recall": 0.0,
+              "mrr": 0.007900614182021218,
+              "hit": 0.0
+            },
+            "n": 199,
+            "wins": 24,
+            "ties": 158,
+            "losses": 17,
+            "ci": [
+              -0.004188635630015439,
+              0.021844655036910986
+            ],
+            "lost_hits": 0,
+            "lost_upper": 0.014941187058895257,
+            "unjudged": 0,
+            "judgment_range": [
+              0.008347906880412814,
+              0.008347906880412814
+            ]
+          }
+        },
+        "gate": {
+          "status": "pass",
+          "margin": 0.02,
+          "min_queries": 30,
+          "max_lost_rate": 0.05,
+          "reasons": [],
+          "require_judged": true
+        },
+        "sha256": "868a21757e8b5904fe68c9e4dce8fd634d81bfeb55531c1350372fa24db2a363"
+      }
+    }
+  }
+}

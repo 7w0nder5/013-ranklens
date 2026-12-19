@@ -6,7 +6,13 @@
 
 ![RankLens dashboard with aggregate metrics, query groups and uncertainty intervals](docs/dashboard.png)
 
-## New in 1.1
+## 1.2 · Reproducing 6,970 archival relations
+
+[The new experiment](docs/census.md) checks 2,728,359 claim–paper and page–document pairs in both directions. It preserves all 543 NFCorpus conflicts and tests the effect of 35 missing pages. Window meets the statistical thresholds for archived relations on both datasets. WidePool misses the SciFact loss bound and cannot guarantee the NFCorpus limits under the missing-page stress test.
+
+**Both original full-judgment gates remain inconclusive.** No human votes were generated. [Aggregate results](docs/census-v1.2.json) separate source measurements from the original decisions.
+
+## 1.1 · Evidence audit
 
 [Read the evidence audit](docs/evidence.md) for 275 additional SciFact queries, the archived link audit, graded sensitivity bounds and independent double review. The original WidePool cohort remains inconclusive. The combined sample meets the statistical budget. Both benchmarks still lack complete labels.
 
