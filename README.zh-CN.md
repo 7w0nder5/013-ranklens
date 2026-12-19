@@ -1,0 +1,54 @@
+# RankLens · 检索质量实验室
+
+换了向量模型、分块方式或重排器，哪些原本能找到答案的问题现在一条相关文档都找不到了？RankLens 会列出这些查询，计算每个分组的风险，并在证据不足时阻止自动放行。
+
+[English](README.md) · [实验记录](docs/results.md) · [输入格式](docs/contract.md) · [下载](https://github.com/7w0nder5/013-ranklens/releases/latest)
+
+![离线检索评估报告](docs/dashboard.png)
+
+## 先看一遍
+
+从发布页下载 `demo.html` 后双击打开，勾选「仅看命中丢失」。示例中整体命中率没有变化，但有两条原本能搜到的问题失去了全部命中，同时另两条获得了命中。点击任一查询查看变更前后的文档 ID 与相关性等级。浅色的「未判定」表示仍需人工判断。
+
+也可以在项目根目录用 Python 3.11 或更高版本运行。核心程序只用标准库，可离线使用。
+
+```sh
+python -m ranklens compare examples/demo.json keyword hybrid --html demo.html --json report.json
+```
+
+输出需要新文件名，父目录必须存在且支持硬链接。报告包含输入中的查询文本、排名和标注，转发前请检查数据授权。演示文件均为合成数据。
+
+## 接入知识库、搜索引擎或 RAG 系统
+
+1. 固定一组真实、独立的查询，为相关文档标注等级。按部门、语言、业务线等预先分组。两套系统使用相同的文档标识。分块变更时先统一到可比较的文档粒度，去重后再评估。
+2. 按 [demo.json](examples/demo.json) 导出各系统排序结果。每条查询都要保留。已知没有返回结果填写空数组，日志丢失时应停止评估。已有 TREC 文件可用 `trec` 子命令导入。
+3. 保存可信对照文件，在查看结果之前确定阈值。下例仅示范配置。
+
+```sh
+python -m ranklens compare current.json old new --reference frozen.json -k 10 --margin 0.02 --max-lost-rate 0.05 --min-queries 50 --require-judged --html check.html
+```
+
+- `--reference` 核对查询集合、逐条文本、分组、标注、基线完整排序、研究名称和证据类型。
+- `--margin` 开启门禁。这里要求平均 nDCG 降幅不超过 0.02，且配对区间下界也达到要求。
+- `--max-lost-rate` 限制「旧系统命中、新系统无命中」的查询占全部查询的比例。这里要求单侧 95% 上界不超过 5%。
+- `--require-judged` 要求前十并集全部有标注。默认将未判定项按 0 分计算，并展示把它们补成 0 或 1 时差值的可达范围。
+- 全局和各组都要过关。启用门禁后，退出码 0 表示通过，1 表示观测值超预算，2 表示证据不足或执行出错。合成数据无法放行。没有传 `--margin` 时，0 只表示成功生成报告。
+
+## 优先补标影响大的文档
+
+```sh
+python -m ranklens queue examples/demo.json keyword hybrid --limit 8 -o reviews.json
+```
+
+按查询和文档 ID 找到原文，在 `reviews.json` 中将每个 `grade` 填为 0 至 4 的整数。不能判断的条目从队列中移除。导入时核对原数据指纹，已有标注不可覆盖。
+
+```sh
+python -m ranklens apply examples/demo.json reviews.json -o reviewed.json
+python -m ranklens compare reviewed.json keyword hybrid
+```
+
+## 实测与边界
+
+在 SciFact 上，第一版神经重排丢失 48 条原命中。修订版降到 6 条，但未见相关文档组仍因样本有限而未获放行。在 NFCorpus 上，固定权重后 nDCG@10 提升约 0.0130。两项实验均保留了未命中查询，[详细记录](docs/results.md) 给出训练过程、失败结果和复现方法。
+
+本项目评估检索证据。生成答案是否正确、线上延迟和实际业务风险需要另行验证。重复查询、标注不全或测试集反复调参都会限制结果的适用范围。核心测试命令为 `python -m unittest discover -s tests -v`。

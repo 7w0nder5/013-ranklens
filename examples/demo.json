@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "Knowledge search · 知识库检索回归",
+  "evidence": "synthetic",
+  "queries": [
+    {"id":"OPS-01","slice":"运维","text":"怎样恢复误删的索引？","grades":{"backup":3,"restore":4,"create":0},"runs":{"keyword":["create","backup","restore"],"hybrid":["restore","backup","rotation"]}},
+    {"id":"OPS-02","slice":"运维","text":"How can I diagnose a cold start?","grades":{"warmup":2,"profiling":1},"runs":{"keyword":["warmup","profiling"],"hybrid":["warmup","profiling","scaling"]}},
+    {"id":"OPS-03","slice":"运维","text":"跨区域复制延迟怎么排查？","grades":{"lag":3,"replicas":1},"runs":{"keyword":["lag","replicas"],"hybrid":["network","cpu","queues"]}},
+    {"id":"OPS-04","slice":"运维","text":"扩容时保留会话状态","grades":{"session":1},"runs":{"keyword":[],"hybrid":["session"]}},
+    {"id":"SDK-01","slice":"开发","text":"Stream cancellation in Python","grades":{"py-cancel":2,"py-stream":1},"runs":{"keyword":["js-cancel","py-stream","py-cancel"],"hybrid":["py-cancel","py-stream"]}},
+    {"id":"SDK-02","slice":"开发","text":"如何设置请求的超时时间？","grades":{"timeout":2},"runs":{"keyword":["timeout"],"hybrid":["retry","timeout"]}},
+    {"id":"SDK-03","slice":"开发","text":"导出全部批次结果","grades":{"export":3},"runs":{"keyword":["pagination","files"],"hybrid":["export","files"]}},
+    {"id":"SDK-04","slice":"开发","text":"Which client supports streaming?","grades":{"clients":2,"stream":1},"runs":{"keyword":["clients","stream"],"hybrid":["clients","stream"]}},
+    {"id":"CS-01","slice":"客服","text":"发票抬头修改后何时生效？","grades":{"invoice":2},"runs":{"keyword":["invoice","bill"],"hybrid":["billing","tax","invoice"]}},
+    {"id":"CS-02","slice":"客服","text":"Can I move a workspace?","grades":{"workspace":2,"transfer":3},"runs":{"keyword":["transfer","workspace"],"hybrid":["transfer","workspace","admin"]}},
+    {"id":"CS-03","slice":"客服","text":"如何查看剩余调用额度？","grades":{"limits":2,"usage":3},"runs":{"keyword":["pricing","limits"],"hybrid":["usage","limits","pricing"]}},
+    {"id":"CS-04","slice":"客服","text":"团队成员退出后谁接管文件？","grades":{"owner":3},"runs":{"keyword":["owner"],"hybrid":["permission","remove","team"]}}
+  ]
+}

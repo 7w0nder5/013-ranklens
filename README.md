@@ -1,0 +1,81 @@
+# RankLens · 013
+
+**Did the new retriever improve search while quietly breaking queries that used to work?** RankLens compares two rankings on the same queries. It measures lost hits, checks each slice separately, and shows which missing relevance judgments could change the conclusion.
+
+[简体中文](README.zh-CN.md) · [Data contract](docs/contract.md) · [Statistical method](docs/method.md) · [Measured results](docs/results.md) · [Download](https://github.com/7w0nder5/013-ranklens/releases/latest)
+
+![RankLens dashboard with aggregate metrics, query groups and uncertainty intervals](docs/dashboard.png)
+
+## Try it locally
+
+From the checkout, use Python 3.11 or newer. The core needs no third-party packages, service, GPU, credentials or network connection.
+
+```sh
+python -m ranklens compare examples/demo.json keyword hybrid --html demo.html --json report.json
+```
+
+Open `demo.html` and select **EN**, then **Lost hits only**. The synthetic example has a higher mean nDCG and unchanged hit rate. Two queries lost all hits, offset by two newly solved queries. Expand a row to inspect document ranks and grades. The report is a standalone HTML file with all data inside. Share it only with people allowed to read those queries and judgments.
+
+The release also contains a ready-to-open synthetic report, a Python wheel and a single-file CLI. Run `python ranklens.pyz --help` or install the wheel to use `ranklens` directly. Output paths must be new files in existing directories on a filesystem supporting hard links.
+
+## Evaluate a change
+
+Use this for knowledge-base retrieval, embedding migrations, hybrid search, index rebuilds, reranking, or changing a RAG chunking policy with stable document IDs. If chunks change, map both rankings to the same judged unit and deduplicate before evaluation.
+
+1. Freeze your evaluation set, relevance grades, baseline, slices and release limits. Use an independent query sample. Keep a trusted copy of the reference study.
+2. Export ordered IDs from each system into the [study format](docs/contract.md) or import the supported TREC subset.
+3. Compare the new runs to the frozen reference. Review regressions and label gaps before making a decision.
+
+```sh
+python -m ranklens trec examples/qrels.txt examples/a.run examples/b.run --name example --evidence synthetic -o imported.json
+python -m ranklens fuse imported.json combined old new -o fused.json
+python -m ranklens compare fused.json old combined --reference imported.json -k 3
+```
+
+For a measured study, supply release limits explicitly. The values below are examples. Pick them before examining results.
+
+```sh
+python -m ranklens compare current.json old new --reference frozen.json -k 10 --margin 0.02 --max-lost-rate 0.05 --min-queries 50 --require-judged --json decision.json
+```
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Passed every enabled check, or successfully generated a report without a gate |
+| 1 | An eligible group exceeded an observed budget |
+| 2 | Insufficient evidence, synthetic gate, invalid input or I/O error |
+
+**Only a command with `--margin` enables a release gate.** Exit 2 must block deployment. Reports are still emitted for valid failing or inconclusive comparisons. Budgets apply overall and to every slice. `--require-judged` blocks approval when any document in the top-k union lacks a grade. Without it, unjudged IDs receive zero gain and the report quantifies sensitivity to missing labels.
+
+## Review missing judgments
+
+```sh
+python -m ranklens queue examples/demo.json keyword hybrid --limit 8 -o reviews.json
+```
+
+Show the reviewer the underlying queries and documents by ID. Assign each `grade` an integer from 0 to 4 on the original rubric. Remove any unresolved items from the queue before importing. The queue omits system names and ranks. Its order prioritizes rank disagreement.
+
+```sh
+python -m ranklens apply examples/demo.json reviews.json -o relabeled.json
+python -m ranklens compare relabeled.json keyword hybrid
+```
+
+The import checks the source fingerprint, rejects overwrites and produces a new study. A labeling change requires a reviewed update to the reference for future gates.
+
+## Python API
+
+```python
+from ranklens import compare, read_study
+
+report = compare(read_study("examples/demo.json"), "keyword", "hybrid", k=10)
+for row in report["rows"]:
+    if row["base"]["hit"] and not row["trial"]["hit"]:
+        print(row["id"], row["before"], row["after"])
+```
+
+## Reproduction
+
+On SciFact, a small pairwise neural network lost 48 previously successful queries. A revised model cut that to six, yet one group still had too little evidence for the example budget. On NFCorpus the same frozen weights improved nDCG@10 by 0.0130. [Reproduce both experiments](docs/results.md) including the failed model and the independent numerical checks.
+
+Run `python -m unittest discover -s tests -v` for the standard-library suite. The [release checklist](docs/verification.md) covers browser behavior, packaging, numerical checks and CI.
+
+[MIT license](LICENSE) for this code. Research datasets are separate downloads subject to their own terms.

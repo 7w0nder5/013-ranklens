@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>RankLens</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #5b6475;
+      --paper: #f3f0e9;
+      --surface: #fffdf8;
+      --line: #d8d4ca;
+      --blue: #1d5d8f;
+      --blue-deep: #123d60;
+      --teal: #14766c;
+      --green: #177245;
+      --red: #aa3737;
+      --amber: #9a6411;
+      --shadow: 0 18px 50px rgba(31, 42, 56, .09);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 2%, rgba(29, 93, 143, .11), transparent 29rem),
+        linear-gradient(180deg, #f8f6f0 0, var(--paper) 28rem);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    button, input, select { font: inherit; }
+    button, select { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 3px solid #f1a23a;
+      outline-offset: 3px;
+    }
+    .skip-link {
+      position: fixed; left: 1rem; top: -5rem; z-index: 20;
+      padding: .65rem 1rem; color: white; background: var(--blue-deep); border-radius: .5rem;
+    }
+    .skip-link:focus { top: 1rem; }
+    .shell { width: min(1220px, calc(100% - 2rem)); margin: 0 auto; }
+    header { padding: 2.4rem 0 1.4rem; }
+    .masthead { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.2rem; }
+    .eyebrow { margin: 0 0 .2rem; color: var(--blue); font-size: .76rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.3rem, 5vw, 4.3rem); line-height: .95; letter-spacing: -.045em; }
+    .tagline { max-width: 44rem; margin: .85rem 0 0; color: var(--muted); }
+    .top-actions { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: flex-end; }
+    .button {
+      min-height: 2.65rem; padding: .62rem .9rem; border: 1px solid var(--line); border-radius: 999px;
+      color: var(--ink); background: rgba(255, 253, 248, .85); font-weight: 750;
+    }
+    .button:hover { border-color: var(--blue); background: white; }
+    .button.primary { border-color: var(--blue-deep); color: white; background: var(--blue-deep); }
+    .button.primary:hover { background: var(--blue); }
+    .status-panel {
+      margin: 1.1rem 0 1.5rem; padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 14px;
+      background: var(--surface); box-shadow: var(--shadow);
+    }
+    .status-panel[hidden], #report[hidden] { display: none; }
+    .status-panel.error { border-left: 5px solid var(--red); }
+    .status-panel.empty { border-left: 5px solid var(--amber); }
+    .status-panel h2 { margin: 0 0 .25rem; font-size: 1rem; }
+    .status-panel p { margin: 0; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .report-head {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: end;
+      padding: 1.2rem 1.3rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow);
+    }
+    .report-name { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.55rem, 3vw, 2.3rem); }
+    .meta { display: flex; gap: .45rem; flex-wrap: wrap; margin-top: .7rem; }
+    .chip { display: inline-flex; max-width: 100%; overflow-wrap:anywhere; align-items: center; min-height: 1.75rem; padding: .24rem .55rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: #faf8f2; font-size: .78rem; font-weight: 700; }
+    .gate { min-width: 12rem; padding: .85rem 1rem; border-radius: 14px; color: white; background: var(--blue-deep); }
+    .gate.pass { background: var(--green); }
+    .gate.fail { background: var(--red); }
+    .gate.inconclusive { background: var(--amber); }
+    .gate.disabled { color: var(--ink); background: #d9d4c8; }
+    .gate-label { display: block; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .86; }
+    .gate strong { display: block; margin-top: .15rem; font-size: 1.2rem; }
+    .gate small { display: block; margin-top: .2rem; opacity: .9; }
+    .section { margin: 1.5rem 0; }
+    .section-title { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 0 0 .75rem; }
+    .section-title h2 { margin: 0; font: 700 1.35rem/1.2 Georgia, "Times New Roman", serif; }
+    .section-title p { margin: 0; color: var(--muted); font-size: .86rem; }
+    .score-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+    .score-card { padding: 1rem; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: 0 8px 24px rgba(31, 42, 56, .05); }
+    .score-label { color: var(--muted); font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    .score-value { display: block; margin: .35rem 0 .2rem; font-variant-numeric: tabular-nums; font-size: 1.65rem; font-weight: 850; }
+    .score-compare { display: flex; flex-wrap:wrap; overflow-wrap:anywhere; justify-content: space-between; gap: .5rem; color: var(--muted); font-size: .78rem; }
+    .delta-up { color: var(--green); }
+    .delta-down { color: var(--red); }
+    .delta-flat { color: var(--muted); }
+    .visual-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(18rem, .8fr); gap: .8rem; }
+    .panel { min-width: 0; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+    .panel h3 { margin: 0 0 .85rem; font-size: .95rem; }
+    .outcomes { display: flex; min-height: 2.25rem; border-radius: 9px; overflow: hidden; background: #e4e1d9; }
+    .outcome-part { display: grid; place-items: center; min-width: 0; color: white; font-size: .75rem; font-weight: 850; white-space: nowrap; overflow: hidden; }
+    .outcome-part.win { background: var(--green); }
+    .outcome-part.tie { color: var(--ink); background: #cbc6ba; }
+    .outcome-part.loss { background: var(--red); }
+    .legend { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: .65rem; color: var(--muted); font-size: .78rem; }
+    .legend span::before { content: ""; display: inline-block; width: .62rem; height: .62rem; margin-right: .35rem; border-radius: 2px; background: var(--legend); }
+    .slice-heading { margin: 1rem 0 .45rem; color: var(--muted); font-size: .75rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
+    .slice-list { display: grid; gap: .4rem; }
+    .slice-button { display: grid; grid-template-columns: minmax(5rem, 1fr) repeat(4, auto); gap: .7rem; align-items: center; width: 100%; padding: .55rem .65rem; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: #faf8f2; text-align: right; font-size: .75rem; }
+    .slice-button:hover { border-color: var(--blue); background: white; }
+    .slice-button[aria-pressed="true"] { border-color: var(--blue); box-shadow: inset 3px 0 var(--blue); background: #edf4f7; }
+    .slice-button strong { min-width: 0; overflow-wrap: anywhere; color: var(--blue-deep); text-align: left; }
+    .slice-empty { margin: 0; color: var(--muted); font-size: .8rem; }
+    .ci-axis { position: relative; height: 3.3rem; margin: 1.2rem .4rem .2rem; border-top: 2px solid var(--line); }
+    .ci-zero { position: absolute; top: -.45rem; bottom: .8rem; left: 50%; width: 2px; background: var(--ink); opacity: .38; }
+    .ci-range { position: absolute; top: -.32rem; height: .42rem; border-radius: 999px; background: var(--blue); }
+    .ci-dot { position: absolute; top: -.58rem; width: .95rem; height: .95rem; transform: translateX(-50%); border: 3px solid white; border-radius: 50%; background: var(--blue-deep); box-shadow: 0 0 0 1px var(--blue-deep); }
+    .ci-label { position: absolute; top: .6rem; transform: translateX(-50%); color: var(--muted); font-size: .73rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .reason-list { margin: .7rem 0 0; padding-left: 1.2rem; color: var(--muted); font-size: .84rem; }
+    .reason-list:empty { display: none; }
+    .report-head > div,.section-title > *, .score-card, .panel, .query-head > *, .rank-grid > * { min-width:0; overflow-wrap:anywhere; }
+    .grade.unknown { background:#f1e9d8; color:#614619; font-weight:500; font-size:.78rem }
+    #metrics-title { overflow-wrap:anywhere }
+    .slice-button { overflow-wrap:anywhere }
+    .query-text { unicode-bidi:plaintext }
+    .ci-axis { margin-left:1.8rem; margin-right:1.8rem }
+    .section-title { flex-wrap:wrap }
+    #gate-reasons { overflow-wrap:anywhere }
+    .safety-stat { margin: .75rem 0 0; padding: .6rem .7rem; border-radius: 9px; color: var(--blue-deep); background: #eaf1f4; font-size: .8rem; font-weight: 750; }
+    .judgment-stat { margin: .55rem 0 0; padding: .6rem .7rem; border: 1px solid #d4c39e; border-radius: 9px; color: #6f4d12; background: #fbf4e5; font-size: .8rem; font-weight: 750; }
+    .controls {
+      display: grid; grid-template-columns: minmax(14rem, 2fr) repeat(2, minmax(9rem, 1fr)) auto auto; gap: .7rem; align-items: end;
+      padding: .9rem; border: 1px solid var(--line); border-radius: 15px; background: var(--surface);
+    }
+    .field label { display: block; margin: 0 0 .3rem .1rem; color: var(--muted); font-size: .75rem; font-weight: 800; }
+    .field input, .field select { width: 100%; min-height: 2.65rem; padding: .55rem .7rem; border: 1px solid #bdb8ad; border-radius: 9px; color: var(--ink); background: white; }
+    .result-count { min-height: 2.65rem; display: flex; align-items: center; padding: 0 .3rem; color: var(--muted); font-size: .84rem; white-space: nowrap; }
+    .check-field { min-height: 2.65rem; display: flex; align-items: center; gap: .45rem; padding: .45rem .2rem; color: var(--ink); font-size: .8rem; font-weight: 750; white-space: nowrap; }
+    .check-field input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--blue); }
+    .row-list { display: grid; gap: .65rem; margin-top: .8rem; }
+    .query-card { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: clip; }
+    .query-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .8rem; align-items: start; width: 100%; padding: .9rem 1rem; border: 0; color: inherit; background: transparent; text-align: left; }
+    .query-head:hover { background: #f9f7f1; }
+    .query-title { display: flex; align-items: baseline; gap: .6rem; min-width: 0; }
+    .query-id { flex: 0 0 auto; color: var(--blue); font-size: .77rem; font-weight: 850; }
+    .query-text { min-width: 0; overflow-wrap: anywhere; font-weight: 730; }
+    .query-sub { display: flex; gap: .45rem; flex-wrap: wrap; margin-top: .4rem; color: var(--muted); font-size: .76rem; }
+    .query-delta { min-width: 5.5rem; padding: .38rem .55rem; border-radius: 8px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 850; background: #f0eee8; }
+    .query-head[aria-expanded="true"] { background: #f4f7f8; }
+    .query-details { padding: 0 1rem 1rem; border-top: 1px solid var(--line); }
+    .query-details[hidden] { display: none; }
+    .metric-table, .rank-table { width: 100%; border-collapse: collapse; font-size: .81rem; }
+    .metric-wrap { overflow-x: auto; margin: .85rem 0; }
+    th, td { padding: .48rem .55rem; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-size: .73rem; }
+    .rank-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    .rank-grid h4 { margin: 0 0 .35rem; font-size: .82rem; }
+    .doc-id { max-width: 18rem; overflow-wrap: anywhere; }
+    .grade { display: inline-flex; min-width: 1.7rem; justify-content: center; padding: .1rem .3rem; border-radius: 5px; color: white; background: var(--blue-deep); font-weight: 800; }
+    .grade.zero { color: var(--muted); background: #dedbd2; }
+    .empty-list { padding: 2.4rem 1rem; border: 1px dashed #aaa59b; border-radius: 14px; color: var(--muted); text-align: center; background: rgba(255,255,255,.35); }
+    .pagination { display: flex; justify-content: center; align-items: center; gap: .7rem; margin: 1rem 0 2.5rem; }
+    .pagination span { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+    .pagination button:disabled { cursor: not-allowed; opacity: .45; }
+    footer { padding: 1rem 0 2.2rem; color: var(--muted); font-size: .75rem; text-align: center; }
+    @media (max-width: 820px) {
+      .score-grid { grid-template-columns: 1fr 1fr; }
+      .visual-grid, .rank-grid { grid-template-columns: 1fr; }
+      .controls { grid-template-columns: 1fr 1fr; }
+      .controls .field:first-child { grid-column: 1 / -1; }
+      .result-count { justify-content: flex-end; }
+    }
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 1rem, 1220px); }
+      header { padding-top: 1.3rem; }
+      .masthead, .report-head { grid-template-columns: 1fr; display: grid; }
+      .top-actions { justify-content: flex-start; }
+      .gate { min-width: 0; }
+      .score-grid, .controls { grid-template-columns: 1fr; }
+      .controls .field:first-child { grid-column: auto; }
+      .result-count { justify-content: flex-start; }
+      .query-head { grid-template-columns: 1fr; }
+      .query-delta { width: max-content; text-align: left; }
+      .slice-button { grid-template-columns: 1fr 1fr; text-align: left; }
+      .slice-button strong { grid-column: 1 / -1; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳至主要内容</a>
+  <header>
+    <div class="shell masthead">
+      <div>
+        <p class="eyebrow">Ranking evaluation report</p>
+        <h1>RankLens</h1>
+        <p class="tagline" data-i18n="tagline">对比两套检索系统，找出排名退步和丢失命中的查询。</p>
+      </div>
+      <div class="top-actions">
+        <button id="language" class="button" type="button" aria-label="Switch to English">EN</button>
+        <button id="download" class="button primary" type="button" disabled data-i18n="download">下载 JSON</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="shell" tabindex="-1">
+    <section id="loading" class="status-panel" role="status" aria-live="polite">
+      <h2 data-i18n="loadingTitle">正在读取报告</h2>
+      <p data-i18n="loadingBody">正在校验报告数据。</p>
+    </section>
+    <section id="message" class="status-panel" role="alert" hidden>
+      <h2 id="message-title"></h2>
+      <p id="message-body"></p>
+    </section>
+
+    <div id="report" hidden>
+      <section class="report-head" aria-labelledby="report-name">
+        <div>
+          <h2 id="report-name" class="report-name"></h2>
+          <div id="meta" class="meta"></div>
+        </div>
+        <div id="gate" class="gate">
+          <span class="gate-label" data-i18n="gate">质量门禁</span>
+          <strong id="gate-status"></strong>
+          <small id="gate-detail"></small>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="metrics-title">
+        <div class="section-title">
+          <h2 id="metrics-title" data-i18n="metrics">核心指标</h2>
+          <p data-i18n="trialMinusBase">差值 = 新方案 − 基线</p>
+        </div>
+        <div id="score-grid" class="score-grid"></div>
+      </section>
+
+      <section class="section visual-grid" aria-label="Summary visualizations">
+        <div class="panel">
+          <h3 data-i18n="outcomeTitle">逐查询胜负分布</h3>
+          <div id="outcomes" class="outcomes" role="img"></div>
+          <div class="legend">
+            <span style="--legend:var(--green)" data-i18n="wins">胜</span>
+            <span style="--legend:#cbc6ba" data-i18n="ties">平</span>
+            <span style="--legend:var(--red)" data-i18n="losses">负</span>
+          </div>
+          <h4 class="slice-heading" data-i18n="sliceDetails">分组明细</h4>
+          <div id="slice-list" class="slice-list"></div>
+        </div>
+        <div class="panel">
+          <h3 data-i18n="ciTitle">配对 Bootstrap 95% nDCG 差值区间</h3>
+          <div id="ci-axis" class="ci-axis" role="img"></div>
+          <p id="safety-stat" class="safety-stat"></p>
+          <p id="judgment-stat" class="judgment-stat" hidden></p>
+          <ul id="gate-reasons" class="reason-list"></ul>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="queries-title">
+        <div class="section-title">
+          <h2 id="queries-title" data-i18n="queries">查询钻取</h2>
+          <p data-i18n="queryHint">展开任一查询，比较前 k 个文档和相关性等级。</p>
+        </div>
+        <div class="controls">
+          <div class="field">
+            <label for="search" data-i18n="searchLabel">检索 ID 或查询文本</label>
+            <input id="search" type="search" autocomplete="off" data-i18n-placeholder="searchPlaceholder" placeholder="输入关键词">
+          </div>
+          <div class="field">
+            <label for="slice" data-i18n="sliceLabel">切片</label>
+            <select id="slice"></select>
+          </div>
+          <div class="field">
+            <label for="outcome" data-i18n="outcomeLabel">结果</label>
+            <select id="outcome"></select>
+          </div>
+          <label class="check-field" for="lost-only">
+            <input id="lost-only" type="checkbox">
+            <span data-i18n="lostOnly">仅看命中丢失</span>
+          </label>
+          <div id="result-count" class="result-count" role="status" aria-live="polite"></div>
+        </div>
+        <div id="row-list" class="row-list"></div>
+        <nav id="pagination" class="pagination" aria-label="Pagination" hidden>
+          <button id="previous" class="button" type="button" data-i18n="previous">上一页</button>
+          <span id="page-label"></span>
+          <button id="next" class="button" type="button" data-i18n="next">下一页</button>
+        </nav>
+      </section>
+    </div>
+  </main>
+  <footer><span data-i18n="offline">RankLens · 可离线查看的排名评估报告</span></footer>
+
+  <script type="application/json" id="ranklens-data">__RANKLENS_DATA__</script>
+  <script>
+    (() => {
+      'use strict';
+
+      const copy = {
+        zh: {
+          tagline: '对比两套检索系统，找出排名退步和丢失命中的查询。', download: '下载 JSON',
+          loadingTitle: '正在读取报告', loadingBody: '正在校验报告数据。', gate: '全局质量门禁', metrics: '核心指标',
+          trialMinusBase: '差值 = 新方案 − 基线', outcomeTitle: '逐查询胜负分布', wins: '胜', ties: '平', losses: '负',
+          ciTitle: '配对 Bootstrap 95% nDCG 差值区间', queries: '逐条对比', queryHint: '展开任一查询，比较前 k 个文档和相关性等级。',
+          searchLabel: '检索 ID 或查询文本', searchPlaceholder: '输入关键词', sliceLabel: '切片', outcomeLabel: '结果',
+          previous: '上一页', next: '下一页', offline: 'RankLens · 可离线查看的排名评估报告',
+          allSlices: '全部切片', allOutcomes: '全部结果', win: '胜', tie: '平', loss: '负',
+          pass: '通过', fail: '未通过', inconclusive: '证据不足', disabled: '已停用',
+          synthetic: '合成证据', measured: '实测证据', version: '版本', topK: 'Top k', sha: 'SHA-256',
+          margin: '容许 nDCG 降幅', minimum: '最少查询数', maxLostRate: '最大命中丢失率', queriesUnit: '条查询', results: '显示 {shown} / {total} 条',
+          sliceDetails: '分组明细', sliceN: 'n {value}', sliceDelta: 'nDCG 差 {value}', sliceLost: '丢失 {value}', sliceUpper: '上界 {value}', emptySlices: '暂无分组数据', lostOnly: '仅看命中丢失',
+          noResults: '没有符合当前条件的查询。', page: '第 {page} / {pages} 页', baseline: 'Baseline', challenger: 'Challenger', delta: '差值',
+          unknown: '未判定', require: '要求全部判定', pooled: '未判定查询文档对', rank: '排名', document: '文档 ID', grade: '相关性等级', before: '变更前', after: '变更后',
+          expand: '展开查询 {id}', collapse: '收起查询 {id}',
+          emptyTitle: '报告中没有查询数据', emptyBody: '汇总信息仍可查看；查询钻取区将在 rows 包含数据后显示。',
+          errorTitle: '无法读取报告数据', errorPrefix: '数据格式校验失败：', invalidJson: '内嵌内容不是有效 JSON。',
+          outcomeAlt: '胜 {wins}，平 {ties}，负 {losses}', ciAlt: 'nDCG 差值 {delta}，95% 区间 [{low}, {high}]',
+          safetyStat: '前 k 丢失命中：{hits} 条 · 单侧 95% Clopper-Pearson 上界：{upper}',
+          judgmentRange: '未判定文档补 0/1 的 nDCG 差值范围：[{low}, {high}]',
+          downloaded: 'JSON 下载已开始。', noReasons: '门禁未提供原因。'
+        },
+        en: {
+          tagline: 'Inspect ranking changes query by query, turning aggregate scores back into verifiable evidence.', download: 'Download JSON',
+          loadingTitle: 'Reading report', loadingBody: 'Validating the offline data contract.', gate: 'Global quality gate', metrics: 'Core metrics',
+          trialMinusBase: 'Delta = challenger − baseline', outcomeTitle: 'Per-query outcomes', wins: 'Wins', ties: 'Ties', losses: 'Losses',
+          ciTitle: 'Paired bootstrap 95% nDCG delta interval', queries: 'Query drill-down', queryHint: 'Expand a query to compare its top-k documents and relevance grades.',
+          searchLabel: 'Search ID or query text', searchPlaceholder: 'Enter a keyword', sliceLabel: 'Slice', outcomeLabel: 'Outcome',
+          previous: 'Previous', next: 'Next', offline: 'RankLens · Offline ranking evaluation report',
+          allSlices: 'All slices', allOutcomes: 'All outcomes', win: 'Win', tie: 'Tie', loss: 'Loss',
+          pass: 'Pass', fail: 'Fail', inconclusive: 'Inconclusive', disabled: 'Disabled',
+          synthetic: 'Synthetic evidence', measured: 'Measured evidence', version: 'Version', topK: 'Top k', sha: 'SHA-256',
+          margin: 'Margin', minimum: 'Minimum queries', maxLostRate: 'Maximum lost-hit rate', queriesUnit: 'queries', results: 'Showing {shown} of {total}',
+          sliceDetails: 'Group details', sliceN: 'n {value}', sliceDelta: 'nDCG delta {value}', sliceLost: 'Lost {value}', sliceUpper: 'Upper {value}', emptySlices: 'No group data', lostOnly: 'Lost hits only',
+          noResults: 'No queries match the current filters.', page: 'Page {page} of {pages}', baseline: 'Baseline', challenger: 'Challenger', delta: 'Delta',
+          unknown: 'Unjudged', require: 'Full judgments required', pooled: 'Unjudged pairs', rank: 'Rank', document: 'Document ID', grade: 'Relevance grade', before: 'Before', after: 'After',
+          expand: 'Expand query {id}', collapse: 'Collapse query {id}',
+          emptyTitle: 'No query rows in this report', emptyBody: 'Summary data remains available; drill-down will appear when rows contains data.',
+          errorTitle: 'Unable to read report data', errorPrefix: 'Data contract validation failed: ', invalidJson: 'Embedded content is not valid JSON.',
+          outcomeAlt: '{wins} wins, {ties} ties, {losses} losses', ciAlt: 'nDCG delta {delta}, 95% interval [{low}, {high}]',
+          safetyStat: 'Top-k lost hits: {hits} · one-sided 95% Clopper-Pearson upper bound: {upper}',
+          judgmentRange: 'nDCG delta range from assigning 0/1 to unjudged documents: [{low}, {high}]',
+          downloaded: 'JSON download started.', noReasons: 'No gate reason was provided.'
+        }
+      };
+
+      const metricKeys = ['ndcg', 'recall', 'mrr', 'hit'];
+      const pageSize = 50;
+      const state = { lang: 'zh', data: null, errorDetail: '', raw: '', search: '', slice: null, outcome: '', lostOnly: false, page: 1, openId: null };
+      const el = Object.fromEntries([
+        'loading','message','message-title','message-body','report','language','download','report-name','meta','gate','gate-status','gate-detail',
+        'score-grid','outcomes','slice-list','ci-axis','safety-stat','judgment-stat','gate-reasons','search','slice','outcome','lost-only','result-count','row-list','pagination','previous','next','page-label'
+      ].map(id => [id, document.getElementById(id)]));
+
+      function t(key, values = {}) {
+        let value = copy[state.lang][key];
+        Object.keys(values).forEach(name => { value = value.replace(`{${name}}`, () => String(values[name])); });
+        return value;
+      }
+      function node(tag, className, text) {
+        const item = document.createElement(tag);
+        if (className) item.className = className;
+        if (text !== undefined) item.textContent = text;
+        return item;
+      }
+      function finite(value, path) {
+        if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${path} must be a finite number`);
+      }
+      function integer(value, path, minimum = 0) {
+        if (!Number.isInteger(value) || value < minimum) throw new Error(`${path} must be an integer >= ${minimum}`);
+      }
+      function string(value, path) {
+        if (typeof value !== 'string') throw new Error(`${path} must be a string`);
+      }
+      function metrics(value, path) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${path} must be an object`);
+        metricKeys.forEach(key => finite(value[key], `${path}.${key}`));
+      }
+      function summary(value, path) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${path} must be an object`);
+        ['n','wins','ties','losses','lost_hits','unjudged'].forEach(key => integer(value[key], `${path}.${key}`));
+        finite(value.lost_upper, `${path}.lost_upper`);
+        if (value.lost_upper < 0 || value.lost_upper > 1) throw new Error(`${path}.lost_upper must be between 0 and 1`);
+        metrics(value.base, `${path}.base`); metrics(value.trial, `${path}.trial`); metrics(value.delta, `${path}.delta`);
+        if (!Array.isArray(value.ci) || value.ci.length !== 2) throw new Error(`${path}.ci must contain exactly two numbers`);
+        finite(value.ci[0], `${path}.ci[0]`); finite(value.ci[1], `${path}.ci[1]`);
+        optionalRange(value.judgment_range, `${path}.judgment_range`);
+      }
+      function optionalRange(value, path) {
+        if (value === undefined) return;
+        if (!Array.isArray(value) || value.length !== 2) throw new Error(`${path} must contain exactly two numbers`);
+        finite(value[0], `${path}[0]`); finite(value[1], `${path}[1]`);
+      }
+      function validate(value) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('root must be an object');
+        if (value.version !== 1) throw new Error('version must equal 1');
+        ['name','sha256','baseline','challenger'].forEach(key => string(value[key], key));
+        if (!['synthetic','measured'].includes(value.evidence)) throw new Error('evidence must be synthetic or measured');
+        integer(value.k, 'k', 1);
+        if (!value.gate || typeof value.gate !== 'object' || Array.isArray(value.gate)) throw new Error('gate must be an object');
+        if (!['pass','fail','inconclusive','disabled'].includes(value.gate.status)) throw new Error('gate.status is invalid');
+        if (typeof value.gate.require_judged !== 'boolean') throw new Error('gate.require_judged must be boolean');
+        finite(value.gate.margin, 'gate.margin'); integer(value.gate.min_queries, 'gate.min_queries'); finite(value.gate.max_lost_rate, 'gate.max_lost_rate');
+        if (value.gate.max_lost_rate < 0 || value.gate.max_lost_rate > 1) throw new Error('gate.max_lost_rate must be between 0 and 1');
+        if (!Array.isArray(value.gate.reasons)) throw new Error('gate.reasons must be an array');
+        value.gate.reasons.forEach((reason, index) => string(reason, `gate.reasons[${index}]`));
+        summary(value.summary, 'summary');
+        if (!value.slices || typeof value.slices !== 'object' || Array.isArray(value.slices)) throw new Error('slices must be an object');
+        Object.entries(value.slices).forEach(([key, item]) => summary(item, `slices.${key}`));
+        if (!Array.isArray(value.rows)) throw new Error('rows must be an array');
+        value.rows.forEach((row, index) => {
+          const path = `rows[${index}]`;
+          if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error(`${path} must be an object`);
+          ['id','text','slice'].forEach(key => string(row[key], `${path}.${key}`));
+          metrics(row.base, `${path}.base`); metrics(row.trial, `${path}.trial`); finite(row.delta, `${path}.delta`);
+          integer(row.unjudged, `${path}.unjudged`);
+          optionalRange(row.judgment_range, `${path}.judgment_range`);
+          if (!row.grades || typeof row.grades !== 'object' || Array.isArray(row.grades)) throw new Error(`${path}.grades must be an object`);
+          Object.entries(row.grades).forEach(([key, grade]) => finite(grade, `${path}.grades.${key}`));
+          ['before','after'].forEach(key => {
+            if (!Array.isArray(row[key])) throw new Error(`${path}.${key} must be an array`);
+            row[key].forEach((id, rank) => string(id, `${path}.${key}[${rank}]`));
+          });
+        });
+        return value;
+      }
+      function number(value, signed = false) {
+        const result = Number(value).toFixed(4);
+        return signed && value > 0 ? `+${result}` : result;
+      }
+      function outcomeFor(row) { return row.delta > 0 ? 'win' : row.delta < 0 ? 'loss' : 'tie'; }
+      function activeSummary() { return state.slice === null ? state.data.summary : state.data.slices[state.slice]; }
+      function isLostHit(row) {
+        const hasHit = ids => ids.slice(0, state.data.k).some(id => Object.prototype.hasOwnProperty.call(row.grades, id) && row.grades[id] > 0);
+        return hasHit(row.before) && !hasHit(row.after);
+      }
+      function deltaClass(value) { return value > 0 ? 'delta-up' : value < 0 ? 'delta-down' : 'delta-flat'; }
+      function setMessage(kind, title, body) {
+        el.loading.hidden = true; el.report.hidden = true; el.message.hidden = false;
+        el.message.className = `status-panel ${kind}`;
+        el['message-title'].textContent = title; el['message-body'].textContent = body;
+      }
+      function applyLanguage() {
+        document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+        document.querySelectorAll('[data-i18n]').forEach(item => { item.textContent = t(item.dataset.i18n); });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(item => { item.placeholder = t(item.dataset.i18nPlaceholder); });
+        el.language.textContent = state.lang === 'zh' ? 'EN' : '中文';
+        el.language.setAttribute('aria-label', state.lang === 'zh' ? 'Switch to English' : '切换到中文');
+        if (state.data) {
+          render();
+          if (state.data.rows.length === 0) {
+            setMessage('empty', t('emptyTitle'), t('emptyBody'));
+            el.report.hidden = false; el.message.setAttribute('role', 'status');
+          }
+        } else if (state.errorDetail) {
+          setMessage('error', t('errorTitle'), `${t('errorPrefix')}${state.errorDetail}`);
+        }
+      }
+      function addChip(text) { el.meta.append(node('span', 'chip', text)); }
+      function renderHeader() {
+        const data = state.data;
+        el['report-name'].textContent = data.name;
+        el.meta.replaceChildren();
+        addChip(`${t('version')} ${data.version}`); addChip(t(data.evidence)); addChip(`${t('topK')} ${data.k}`);
+        addChip(`${data.baseline} → ${data.challenger}`); addChip(`${t('sha')} ${data.sha256.slice(0,12)}…`); el.meta.lastChild.title = data.sha256;
+        if (data.summary.unjudged !== undefined) addChip(`${t('pooled')} ${data.summary.unjudged}`);
+        el.gate.className = `gate ${data.gate.status}`;
+        el['gate-status'].textContent = t(data.gate.status);
+        el['gate-detail'].textContent = data.gate.status === 'disabled' ? '' :
+          `${t('margin')} ${number(data.gate.margin)} · ${t('minimum')} ${data.gate.min_queries} · ${t('maxLostRate')} ${percent(data.gate.max_lost_rate)}`
+          + (data.gate.require_judged ? ' · ' + t('require') : '');
+      }
+      function percent(x) { return (x * 100).toFixed(2) + '%'; }
+      function renderScores() {
+        const summary = activeSummary();
+        document.getElementById('metrics-title').textContent = t('metrics') + ' · ' + (state.slice ?? t('allSlices')) + ' (' + summary.n + ')';
+        el['score-grid'].replaceChildren();
+        metricKeys.forEach(key => {
+          const card = node('article', 'score-card');
+          card.append(node('span', 'score-label', key.toUpperCase()));
+          const score = node('strong', `score-value ${deltaClass(summary.delta[key])}`, number(summary.delta[key], true));
+          card.append(score);
+          const compare = node('div', 'score-compare');
+          compare.append(node('span', '', `${state.data.baseline}: ${number(summary.base[key])}`));
+          compare.append(node('span', '', `${state.data.challenger}: ${number(summary.trial[key])}`));
+          card.append(compare); el['score-grid'].append(card);
+        });
+      }
+      function renderVisuals() {
+        const summary = activeSummary();
+        const total = summary.wins + summary.ties + summary.losses;
+        el.outcomes.replaceChildren();
+        [['win', summary.wins], ['tie', summary.ties], ['loss', summary.losses]].forEach(([name, value]) => {
+          const part = node('div', `outcome-part ${name}`, total && value ? `${value}` : '');
+          part.style.width = `${total ? (value / total) * 100 : 0}%`; el.outcomes.append(part);
+        });
+        el.outcomes.setAttribute('aria-label', t('outcomeAlt', { wins: summary.wins, ties: summary.ties, losses: summary.losses }));
+        const low = summary.ci[0], high = summary.ci[1], point = summary.delta.ndcg;
+        const extent = Math.max(Math.abs(low), Math.abs(high), Math.abs(point), .0001) * 1.15;
+        const pct = value => Math.max(0, Math.min(100, 50 + (value / extent) * 50));
+        el['ci-axis'].replaceChildren();
+        const zero = node('span', 'ci-zero'); const range = node('span', 'ci-range'); const dot = node('span', 'ci-dot');
+        range.style.left = `${pct(Math.min(low, high))}%`; range.style.width = `${Math.abs(pct(high) - pct(low))}%`; dot.style.left = `${pct(point)}%`;
+        el['ci-axis'].append(zero, range, dot);
+        const labels = pct(high) - pct(low) < 30
+          ? [[number(low, true) + ' … ' + number(high, true), 50]]
+          : [[number(low, true), pct(low)], [number(high, true), pct(high)]];
+        labels.forEach(([value, position]) => { const label = node('span', 'ci-label', value); label.style.left = `${position}%`; el['ci-axis'].append(label); });
+        el['ci-axis'].setAttribute('aria-label', t('ciAlt', { delta: number(point, true), low: number(low, true), high: number(high, true) }));
+        el['safety-stat'].textContent = t('safetyStat', { hits: summary.lost_hits, upper: percent(summary.lost_upper) });
+        el['judgment-stat'].hidden = summary.judgment_range === undefined;
+        el['judgment-stat'].textContent = summary.judgment_range === undefined ? '' : t('judgmentRange', { low: number(summary.judgment_range[0], true), high: number(summary.judgment_range[1], true) });
+        el['gate-reasons'].replaceChildren();
+        state.data.gate.reasons.forEach(reason => {
+          const translations = [
+            ['Synthetic data cannot authorize a release.', '合成数据不能用于放行。'],
+            ['incomplete judgments in the top-k union', '前 k 名并集仍有未判定文档'],
+            ['neither system retrieved a known positive', '两个系统均未命中已知相关文档'],
+            ['observed nDCG loss exceeds margin', 'nDCG 实测降幅超出容许范围'],
+            ['lower nDCG bound below threshold', 'nDCG 差值下界低于阈值'],
+            ['observed hit losses exceed budget', '实测命中丢失率超过预算'],
+            ['hit-loss upper bound exceeds budget', '命中丢失率上界超过预算'],
+            [`fewer than ${state.data.gate.min_queries} queries`, `查询数少于 ${state.data.gate.min_queries}`]
+          ];
+          const pair = translations.find(([en]) => reason.endsWith(en));
+          const text = state.lang === 'zh' && pair
+            ? reason.slice(0, -pair[0].length).replace(/^overall: /, '全局 · ').replace(/^slice /, '分组 ') + pair[1]
+            : reason;
+          el['gate-reasons'].append(node('li', '', text));
+        });
+        el['slice-list'].replaceChildren();
+        const slices = Object.entries(state.data.slices);
+        if (slices.length === 0) el['slice-list'].append(node('p', 'slice-empty', t('emptySlices')));
+        slices.forEach(([name, item], index) => {
+          const button = node('button', 'slice-button'); button.type = 'button'; button.dataset.sliceIndex = String(index);
+          button.setAttribute('aria-pressed', String(state.slice === name));
+          button.append(node('strong', '', name), node('span', '', t('sliceN', { value: item.n })), node('span', '', t('sliceDelta', { value: number(item.delta.ndcg, true) })), node('span', '', t('sliceLost', { value: item.lost_hits })), node('span', '', t('sliceUpper', { value: percent(item.lost_upper) })));
+          button.addEventListener('click', () => selectSlice(state.slice === name ? null : name, index)); el['slice-list'].append(button);
+        });
+      }
+      function option(value, text) { const item = node('option', '', text); item.value = value; return item; }
+      function renderFilters() {
+        const currentSlice = state.slice, currentOutcome = state.outcome;
+        el.slice.replaceChildren(option('', t('allSlices')));
+        const sliceNames = Object.keys(state.data.slices);
+        sliceNames.forEach((name, index) => el.slice.append(option(String(index), name)));
+        el.slice.selectedIndex = currentSlice === null ? 0 : sliceNames.indexOf(currentSlice) + 1;
+        el.outcome.replaceChildren(option('', t('allOutcomes')), option('win', t('win')), option('tie', t('tie')), option('loss', t('loss')));
+        el.outcome.value = currentOutcome;
+        el['lost-only'].checked = state.lostOnly;
+      }
+      function selectSlice(name, focusIndex = null) {
+        state.slice = name; state.page = 1; state.openId = null; renderScores(); renderVisuals(); renderFilters(); renderRows();
+        if (focusIndex !== null) {
+          const current = Array.from(el['slice-list'].querySelectorAll('.slice-button')).find(item => item.dataset.sliceIndex === String(focusIndex));
+          if (current) current.focus();
+        }
+      }
+      function rankTable(ids, heading, row) {
+        const section = node('section'); section.append(node('h4', '', heading));
+        const table = node('table', 'rank-table');
+        const head = node('thead'); const headRow = node('tr');
+        [t('rank'), t('document'), t('grade')].forEach(label => headRow.append(node('th', '', label))); head.append(headRow); table.append(head);
+        const body = node('tbody');
+        ids.slice(0, state.data.k).forEach((id, index) => {
+          const tr = node('tr'); tr.append(node('td', '', String(index + 1))); tr.append(node('td', 'doc-id', id));
+          const cell = node('td'); const gradeValue = Object.prototype.hasOwnProperty.call(row.grades, id) ? row.grades[id] : null;
+          cell.append(node('span', `grade${gradeValue === null ? ' unknown' : gradeValue === 0 ? ' zero' : ''}`, gradeValue === null ? t('unknown') : String(gradeValue))); tr.append(cell); body.append(tr);
+        });
+        table.append(body); section.append(table); return section;
+      }
+      function detailsFor(row, detailId) {
+        const detail = node('div', 'query-details'); detail.id = detailId;
+        const wrap = node('div', 'metric-wrap'); const table = node('table', 'metric-table');
+        const head = node('thead'); const hr = node('tr'); ['', t('baseline'), t('challenger'), t('delta')].forEach(label => hr.append(node('th', '', label)));
+        head.append(hr); table.append(head); const body = node('tbody');
+        metricKeys.forEach(key => { const tr = node('tr'); tr.append(node('th', '', key.toUpperCase())); tr.append(node('td', '', number(row.base[key]))); tr.append(node('td', '', number(row.trial[key]))); tr.append(node('td', deltaClass(row.trial[key] - row.base[key]), number(row.trial[key] - row.base[key], true))); body.append(tr); });
+        table.append(body); wrap.append(table); detail.append(wrap);
+        if (row.judgment_range !== undefined) detail.append(node('p', 'judgment-stat', t('judgmentRange', { low: number(row.judgment_range[0], true), high: number(row.judgment_range[1], true) })));
+        const grid = node('div', 'rank-grid'); grid.append(rankTable(row.before, t('before'), row), rankTable(row.after, t('after'), row)); detail.append(grid);
+        return detail;
+      }
+      function filteredRows() {
+        const query = state.search;
+        return state.data.rows.filter(row => {
+          const searchMatch = !query || row.id.includes(query) || row.text.includes(query);
+          return searchMatch && (state.slice === null || row.slice === state.slice) && (!state.outcome || outcomeFor(row) === state.outcome) && (!state.lostOnly || isLostHit(row));
+        });
+      }
+      function renderRows() {
+        const rows = filteredRows(); const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+        state.page = Math.min(state.page, pages); const start = (state.page - 1) * pageSize; const visible = rows.slice(start, start + pageSize);
+        el['result-count'].textContent = t('results', { shown: rows.length, total: state.data.rows.length }); el['row-list'].replaceChildren();
+        if (!visible.length) el['row-list'].append(node('div', 'empty-list', t('noResults')));
+        visible.forEach((row, visibleIndex) => {
+          const card = node('article', 'query-card'); const button = node('button', 'query-head'); button.type = 'button';
+          const rowKey = start + visibleIndex; const isOpen = state.openId === rowKey; const detailId = `rank-detail-${rowKey}`;
+          button.setAttribute('aria-expanded', String(isOpen)); button.setAttribute('aria-controls', detailId);
+          button.setAttribute('aria-label', t(isOpen ? 'collapse' : 'expand', { id: row.id }));
+          const main = node('div'); const title = node('div', 'query-title'); title.append(node('span', 'query-id', row.id), node('span', 'query-text', row.text)); main.append(title);
+          const sub = node('div', 'query-sub'); sub.append(node('span', 'chip', row.slice), node('span', '', `${outcomeFor(row) === 'win' ? t('win') : outcomeFor(row) === 'loss' ? t('loss') : t('tie')}`)); main.append(sub);
+          button.append(main, node('span', `query-delta ${deltaClass(row.delta)}`, `nDCG ${number(row.delta, true)}`)); card.append(button);
+          const detail = isOpen ? detailsFor(row, detailId) : node('div'); detail.id = detailId; detail.hidden = !isOpen; card.append(detail);
+          button.addEventListener('click', () => { state.openId = state.openId === rowKey ? null : rowKey; renderRows(); const current = Array.from(el['row-list'].querySelectorAll('[aria-controls]')).find(item => item.getAttribute('aria-controls') === detailId); if (current) current.focus(); });
+          el['row-list'].append(card);
+        });
+        el.pagination.hidden = pages <= 1; el.previous.disabled = state.page <= 1; el.next.disabled = state.page >= pages;
+        el['page-label'].textContent = t('page', { page: state.page, pages });
+      }
+      function render() {
+        renderHeader(); renderScores(); renderVisuals(); renderFilters(); renderRows();
+      }
+      function start() {
+        try {
+          const script = document.getElementById('ranklens-data'); state.raw = script.textContent;
+          let parsed;
+          try { parsed = JSON.parse(state.raw); } catch (_) { throw new Error(t('invalidJson')); }
+          state.data = validate(parsed); el.loading.hidden = true; el.message.hidden = true; el.report.hidden = false; el.download.disabled = false;
+          render();
+          if (state.data.rows.length === 0) setMessage('empty', t('emptyTitle'), t('emptyBody'));
+          if (state.data.rows.length === 0) { el.report.hidden = false; el.message.setAttribute('role', 'status'); }
+        } catch (error) {
+          state.errorDetail = error instanceof Error ? error.message : String(error);
+          setMessage('error', t('errorTitle'), `${t('errorPrefix')}${state.errorDetail}`);
+        }
+      }
+
+      el.language.addEventListener('click', () => { state.lang = state.lang === 'zh' ? 'en' : 'zh'; applyLanguage(); });
+      el.download.addEventListener('click', () => {
+        if (!state.data) return;
+        const blob = new Blob([JSON.stringify(state.data, null, 2) + '\n'], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'ranklens-report.json'; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 0);
+      });
+      el.search.addEventListener('input', event => { state.search = event.target.value; state.page = 1; state.openId = null; renderRows(); });
+      el.slice.addEventListener('change', event => { const index = event.target.selectedIndex; selectSlice(index === 0 ? null : Object.keys(state.data.slices)[index - 1]); });
+      el.outcome.addEventListener('change', event => { state.outcome = event.target.value; state.page = 1; state.openId = null; renderRows(); });
+      el['lost-only'].addEventListener('change', event => { state.lostOnly = event.target.checked; state.page = 1; state.openId = null; renderRows(); });
+      el.previous.addEventListener('click', () => { if (state.page > 1) { state.page -= 1; state.openId = null; renderRows(); el.search.focus(); } });
+      el.next.addEventListener('click', () => { if (state.page * pageSize < filteredRows().length) { state.page += 1; state.openId = null; renderRows(); el.search.focus(); } });
+      applyLanguage(); start();
+    })();
+  </script>
+</body>
+</html>
