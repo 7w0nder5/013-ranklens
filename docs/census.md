@@ -38,6 +38,10 @@ Every paired resample mean and its order statistics are monotone in each query d
 
 The second stress test lets any absent medical target become an indirect link for each of 33 queries referencing 35 distinct unresolved HTTP URLs. It also retains all 543 disputes. Allowing independent assignments even for shared URLs is conservative. This says nothing about unknown changes to direct links or the quality of a semantic relevance judgment.
 
+## Measurement contract
+
+The [replication manifest](replication-v1.2.json) separates the original decisions from the relation checks. It records the generator commit, runtime, source URLs, member digests and outputs reproduced byte for byte with Python hash seeds 1 and 2. Download timestamps were not retained. The checksums identify the source bytes. The raw numerical report preserves the existing compare API field names so verification can compare the objects directly. In its archive projections, `require_judged` enforces complete relation scope and `unjudged` counts unmeasured relations. Only the separately recorded original decisions describe review coverage.
+
 ## Reproduction
 
 Complete [the 1.1 reproduction](evidence.md) first. Keep all pinned archives, including the SciFact-Open metadata prefix, in the working directory. Use the recorded Python 3.14.2 environment for byte comparisons. With the original audit at `runs/audit`, use fresh output paths.

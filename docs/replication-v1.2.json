@@ -1,0 +1,164 @@
+{
+  "semantics": "archived_relation",
+  "generator_commit": "44f22e89f4d088c432bbdbbb57041ba1eb7951f1",
+  "environment": {
+    "python": "3.14.2",
+    "os": "Windows",
+    "architecture": "AMD64",
+    "packages": {
+      "numpy": "2.4.0",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "threadpoolctl": "3.6.0"
+    }
+  },
+  "acquisition_note": "Download timestamps were not retained. Null means unavailable. SHA-256 identifies the bytes used.",
+  "sources": {
+    "scifact.zip": {
+      "source": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip",
+      "sha256": "536e14446a0ba56ed1398ab1055f39fe852686ecad24a6306c80c490fa8e0165",
+      "retrieved_at": null,
+      "members_sha256": {
+        "scifact/corpus.jsonl": "dec31c8182f3d744c7d2c09423756fd1d17cbef75808db13ba01cc0aab4d1ac6",
+        "scifact/queries.jsonl": "8ff84a7c903f722981cd8d595c022660140c51867b27608a6d4910db86080313",
+        "scifact/qrels/test.tsv": "0864bb985e0ca2367ba217977e72004d549054b2b06666ed9d4825ac7c21284c",
+        "scifact/qrels/train.tsv": "a53f2114831916c096b6c37d9e54da68cef4efdcdbd5ed46533601af972acf1d"
+      }
+    },
+    "nfcorpus.zip": {
+      "source": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/nfcorpus.zip",
+      "sha256": "efe5be03f8c5b86a5870102d0599d227c8c6e2484328e68c6522560385671b0b",
+      "retrieved_at": null,
+      "members_sha256": {
+        "nfcorpus/corpus.jsonl": "10cc83ef1826b1425e6a87090b5140b39b27755d5a27e48215a88611c899991f",
+        "nfcorpus/queries.jsonl": "d024e6621b84925d485ae473d316a0c3af31c62c8068a59fb29d22f7613aef2a",
+        "nfcorpus/qrels/test.tsv": "f8fba6ef3d4dd9c3a242a8ba4ae38276fc3622fce7dcbae764766d564542fd2a"
+      }
+    },
+    "scifact-original.tar.gz": {
+      "source": "https://scifact.s3-us-west-2.amazonaws.com/release/latest/data.tar.gz",
+      "sha256": "11c621288d41ac144d29b13b0f8503b3820b7d6e8b1f6ff24dff335c196d76be",
+      "retrieved_at": null,
+      "members_sha256": {
+        "data/claims_train.jsonl": "f4c8fa82d8bd0653a9cc8d61a6ea48c25eacea64e90af5dbf390ebb1b74372f0",
+        "data/claims_dev.jsonl": "86f0435d08fdb65d1aa41d1472684f57e6e71930626497bdf4d7a9ec1a632217",
+        "data/claims_test.jsonl": "558930d75215c73f84a28fe538307d6d397c9de1ec7239514cf45f80d75d2ca3",
+        "data/corpus.jsonl": "b8d6c89624cb2ed74dee8938effc4f5d8bd2086887880af8110d64be4ceade62",
+        "data/cross_validation/fold_1/claims_train_1.jsonl": "32922d3690b6e867589ed9c672c00115eea7295845c91d13747ef07fa6fb3996",
+        "data/cross_validation/fold_1/claims_dev_1.jsonl": "e30aaab11fbc94580514c83fe3778b76cac0b1b981f3fe941d7b4a33005e5653",
+        "data/cross_validation/fold_2/claims_train_2.jsonl": "6d8ad6881a7d50cd05aad1baf62d68d68ae3168fe5e3049549bc430ffd7f09a3",
+        "data/cross_validation/fold_2/claims_dev_2.jsonl": "1db8e51cfa04f680ce6d256096ffe336ee74f1640f836e4d2bc0c711fb312f03",
+        "data/cross_validation/fold_3/claims_train_3.jsonl": "8b16b208d9b42cbf882d480531090b23025689077f78aee60b6434a73c8b3d8b",
+        "data/cross_validation/fold_3/claims_dev_3.jsonl": "25f3b19510216350db45cfd469a7d8c6131f948c7ce70976f01d6126682ee745",
+        "data/cross_validation/fold_4/claims_train_4.jsonl": "11444b9365c72eb6b497dc1a068ad11fa691e5c94cab2249b8969430704f0608",
+        "data/cross_validation/fold_4/claims_dev_4.jsonl": "f6c91c02854739b476b145160c47beb9a123607da58b33b7ea240e0d51209142",
+        "data/cross_validation/fold_5/claims_train_5.jsonl": "859ac5af4b2703d8feab737315b0d12c59d7cbc4c4265852a2c3f9dc93ef1177",
+        "data/cross_validation/fold_5/claims_dev_5.jsonl": "a210668e95a02d8b2b67f2592db517476e22d6175309e5d643f2bf01eed5c97b"
+      }
+    },
+    "nfcorpus.tar.gz": {
+      "source": "https://www.cl.uni-heidelberg.de/downloads/statnlp/nfcorpus.tar.gz",
+      "sha256": "e2325ace35d02185a22e96bb52e72e62f2caf45a4975757c81a1c4087d8c59e9",
+      "retrieved_at": null,
+      "members_sha256": {
+        "nfcorpus/raw/doc_dump.txt": "50de5e7be26174ad84f6bda2c941d3e90ca32a456080395e961fc288bd83f120",
+        "nfcorpus/raw/nfdump.txt": "5f3f2c1cd865e89a4e8fd0af3b250c741358abde2bbad52dbb8f9f1ca7db37e2",
+        "nfcorpus/train.2-1-0.qrel": "9f35a72d56ed19c1df5165442b5cbeef3a29b7dc76f35f636654516c13039e89",
+        "nfcorpus/train.3-2-1.qrel": "c21e8efd26829a21e5e88e4d87bce738c24211a3de091a9c27a3bd330f8abaf7",
+        "nfcorpus/dev.2-1-0.qrel": "7828a511ee263e09cb4d9e01c8f7adb4101877f1bc84af2b370af9854d72ffe2",
+        "nfcorpus/dev.3-2-1.qrel": "bb7048b9c7b029da5fe3a6f537f8be6e9e291554997c6face817d99c993c6c75",
+        "nfcorpus/test.2-1-0.qrel": "854da1b7a95e32383e508a89bf62848dd12b7aed28d2e35796e0190dfb97c3ae",
+        "nfcorpus/test.3-2-1.qrel": "da94251f365be353ca30f15a46956b6e94dea5deac4d9174668cfa46f1b96b07"
+      }
+    },
+    "claims_with_citances.jsonl": {
+      "source": "https://scifact.s3-us-west-2.amazonaws.com/release/latest/claims_with_citances.jsonl",
+      "sha256": "a12af8640b5079dc6ceccbf1a31e755b28158643ddd1928f91b92caa0c388704",
+      "retrieved_at": null,
+      "members_sha256": {}
+    },
+    "scifact-prefix.gz": {
+      "source": "https://scifact.s3-us-west-2.amazonaws.com/scifact-open/latest/scifact_open.tar.gz",
+      "sha256": "1ce6f5a843a820e8b3b240a204cf49abe804da78c8b673dbd4b7d2ac27afa622",
+      "retrieved_at": null,
+      "range_bytes": [
+        0,
+        131071
+      ],
+      "members_sha256": {
+        "data/claims_metadata.jsonl": "8151419a85d7dabe076c0b38d9cf4cb96ad59dec3c3b1be1781b2b75c1d93195"
+      }
+    }
+  },
+  "replication": {
+    "PYTHONHASHSEED": [
+      1,
+      2
+    ],
+    "identical_files_sha256": {
+      "additional-relations.json": "fc7a31f3b9eea9a7bd835d7777b0ccb72eb91b6b7781ab9f4aed11fb08f2b6f3",
+      "census.json": "6f471d40765e1bc63703dde2fa79e258554247fdc32b1ce9c934170589181408",
+      "nfcorpus-relations.json": "ab8e8039c8bf5d47153592308dce3c82fa9eb135a938e51e286271a3c013ea07",
+      "nfcorpus-witnesses.json": "c335bda1b5ff3cfa807d65e13a070977de064e5e2a15236588d81d0feb2f6adc",
+      "scifact-relations.json": "332896ce1fe0f59250eb70ce1a6503843a3232a6c17f099ddad07dddaa3d416a",
+      "scifact-witnesses.json": "ebb69fbcd85e149820cd1f9b7d9864d9273bc39133646085081f1b75281b84f2"
+    }
+  },
+  "original_research": {
+    "original_release_authorized": false,
+    "independent_reviews_completed": false,
+    "strict_gate": {
+      "scifact": {
+        "status": "inconclusive",
+        "margin": 0.02,
+        "min_queries": 30,
+        "max_lost_rate": 0.05,
+        "reasons": [
+          "incomplete judgments in the top-k union",
+          "slice 'unseen': hit-loss upper bound exceeds budget"
+        ],
+        "require_judged": true
+      },
+      "nfcorpus": {
+        "status": "inconclusive",
+        "margin": 0.02,
+        "min_queries": 30,
+        "max_lost_rate": 0.05,
+        "reasons": [
+          "incomplete judgments in the top-k union"
+        ],
+        "require_judged": true
+      }
+    }
+  },
+  "relation_checks": {
+    "scifact": {
+      "relation_projection_sha256": "ab16ca005d7669b742cf305a270c9633b1b84f8728cc37e9c4a020843ab8dd99",
+      "complete_relation_scope": true,
+      "systems": {
+        "WidePool": {
+          "unmeasured_relations": 0,
+          "archive_status": "inconclusive"
+        },
+        "Window": {
+          "unmeasured_relations": 0,
+          "archive_status": "pass"
+        }
+      }
+    },
+    "nfcorpus": {
+      "relation_projection_sha256": "b38e36c1583df4405508b9a66c84573f08d4646824dd7f010e687b590043d7ac",
+      "complete_relation_scope": true,
+      "systems": {
+        "WidePool": {
+          "unmeasured_relations": 0,
+          "archive_status": "pass"
+        },
+        "Window": {
+          "unmeasured_relations": 0,
+          "archive_status": "pass"
+        }
+      }
+    }
+  }
+}

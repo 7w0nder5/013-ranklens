@@ -83,6 +83,44 @@ class Robustness(unittest.TestCase):
             self.assertAlmostEqual(low, min(d for d, _ in scores), places=13)
             self.assertEqual(lost, any(loss for _, loss in scores))
 
+    def test_joint_oracle_for_slices_and_bootstrap(self):
+        rows = []
+        for j in range(60):
+            a, b = (["p", "x"], ["x", "p"]) if j % 2 == 0 else (["x", "z"], ["z", "p"])
+            rows.append(
+                {**query(a, b, {"p": 1, "x": 1, "z": 0}), "id": str(j), "slice": str(j % 2)}
+            )
+        study = {"version": 1, "name": "oracle", "evidence": "synthetic", "queries": rows}
+
+        def evaluate(data):
+            return compare(data, "a", "b", margin=0.02, max_lost_rate=0.05, require_judged=True)
+
+        sites = [0, 31, 32]
+        actual = sensitivity(evaluate(study), {(str(i), "x") for i in sites})
+        expected = {key: [] for key in ("overall", "slice 0", "slice 1")}
+        for bits in itertools.product((0, 1), repeat=len(sites)):
+            varied = list(rows)
+            for i, bit in zip(sites, bits, strict=True):
+                varied[i] = {**rows[i], "grades": rows[i]["grades"] | {"x": bit}}
+            r = evaluate({**study, "queries": varied})
+            expected["overall"].append(r["summary"])
+            for key, item in r["slices"].items():
+                expected["slice " + key].append(item)
+        self.assertEqual(actual.keys(), expected.keys())
+        for key, values in expected.items():
+            got = actual[key]
+            self.assertAlmostEqual(got["worst_delta"], min(v["delta"]["ndcg"] for v in values))
+            self.assertAlmostEqual(got["worst_lower"], min(v["ci"][0] for v in values))
+            self.assertEqual(got["most_lost"], max(v["lost_hits"] for v in values))
+            self.assertAlmostEqual(got["highest_upper"], max(v["lost_upper"] for v in values))
+            self.assertEqual(
+                got["within_budgets"],
+                all(
+                    min(v["ci"][0], v["delta"]["ndcg"]) >= -0.02 and v["lost_upper"] <= 0.05
+                    for v in values
+                ),
+            )
+
     def test_outside_rank_and_fail_closed(self):
         q = query(["a"], ["b"], {"a": 1, "b": 0, "x": 1})
         study = {"version": 1, "name": "test", "evidence": "synthetic", "queries": [q]}
