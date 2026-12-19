@@ -30,5 +30,7 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python -m checks.bundle dist
       - run: python -I dist/ranklens.pyz compare examples/demo.json keyword hybrid --html result.html --json result.json
+      - run: python -I dist/ranklens.pyz rerank examples/demo.json keyword hybrid Window -k 3 -o window.json
+      - run: python -m ranklens compare window.json keyword Window -k 3 --reference examples/demo.json
       - run: python -m ranklens fuse examples/demo.json combo keyword hybrid -o fused.json
       - run: python -m ranklens compare fused.json keyword combo --reference examples/demo.json

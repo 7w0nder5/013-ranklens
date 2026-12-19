@@ -4,8 +4,10 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import __version__, compare, fuse, read_study
+from . import __version__, compare, fuse, read_study, rerank
+from .consensus import consensus
 from .contract import MAX_BYTES, check_reference, parse, read_bytes
+from .evidence import additional_queries
 from .judgments import apply_reviews, review_queue
 from .output import encode, html, publish
 from .schema import Queue, Study
@@ -21,7 +23,7 @@ def parser() -> argparse.ArgumentParser:
         p = sub.add_parser(name, help=description, description=description, allow_abbrev=False)
         if name != "trec":
             p.add_argument("study", type=Path)
-        if name in ("compare", "queue"):
+        if name in ("compare", "queue", "rerank", "consensus"):
             p.add_argument("baseline")
             p.add_argument("challenger")
             p.add_argument("-k", type=int, default=10)
@@ -39,6 +41,10 @@ def parser() -> argparse.ArgumentParser:
     check.add_argument("--max-lost-rate", type=float, help="hit-loss budget (default 0.05)")
     check.add_argument("--min-queries", type=int, help="required queries per group (default 30)")
     check.add_argument("--require-judged", action="store_true", help="require full top-k judgments")
+    window = command(
+        "rerank", "Reorder the baseline top-k by another run without changing membership."
+    )
+    window.add_argument("name")
     fusion = command("fuse", "Add an equal-weight reciprocal rank fusion run.")
     fusion.add_argument("name")
     fusion.add_argument("sources", nargs="+")
@@ -51,6 +57,12 @@ def parser() -> argparse.ArgumentParser:
     trec.add_argument("--evidence", choices=["measured", "synthetic"], required=True)
     queue = command("queue", "Prioritize unjudged documents for human review.")
     queue.add_argument("--limit", type=int, default=100)
+    double = command(
+        "consensus", "Require two complete, agreeing reviews for the entire unjudged top-k pool."
+    )
+    double.add_argument("first", type=Path)
+    double.add_argument("second", type=Path)
+    double.add_argument("--max-grade", type=int, required=True)
     apply = command("apply", "Merge a filled review queue into a new study.")
     apply.add_argument("reviews", type=Path)
     return cli
@@ -98,6 +110,16 @@ def evaluate(study: Study, args: argparse.Namespace) -> int:
     print(f"95% paired nDCG interval [{low:+.6f}, {high:+.6f}]")
     print(f"lost hits {stats['lost_hits']}/{stats['n']} | upper 95% {stats['lost_upper']:.4%}")
     print(f"unjudged pairs {stats['unjudged']} | binary bounds {stats['judgment_range']}")
+    if gate["status"] != "disabled":
+        for label, group in [("overall", stats), *report["slices"].items()]:
+            count = additional_queries(
+                group["n"], group["lost_hits"], gate["max_lost_rate"], gate["min_queries"]
+            )
+            if count != 0:
+                print(
+                    f"  {ascii(label)}: additional queries for lost-hit bound only, assuming no new losses: "
+                    f"{count if count is not None else 'beyond study limit'}"
+                )
     for reason in gate["reasons"]:
         print("  " + ascii(reason)[1:-1])
     return {"disabled": 0, "pass": 0, "fail": 1, "inconclusive": 2}[gate["status"]]
@@ -113,6 +135,20 @@ def run(args: argparse.Namespace) -> int:
             return evaluate(study, args)
         if args.command == "fuse":
             result = fuse(study, args.name, args.sources, constant=args.constant, depth=args.depth)
+        elif args.command == "rerank":
+            result = rerank(study, args.name, args.baseline, args.challenger, k=args.k)
+        elif args.command == "consensus":
+            if args.first.samefile(args.second):
+                raise ValueError("two distinct review files required")
+            result = consensus(
+                study,
+                args.baseline,
+                args.challenger,
+                parse(read_bytes(args.first)),
+                parse(read_bytes(args.second)),
+                k=args.k,
+                max_grade=args.max_grade,
+            )
         elif args.command == "queue":
             report = compare(study, args.baseline, args.challenger, k=args.k)
             result = review_queue(report, args.limit)

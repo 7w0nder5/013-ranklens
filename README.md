@@ -6,6 +6,17 @@
 
 ![RankLens dashboard with aggregate metrics, query groups and uncertainty intervals](docs/dashboard.png)
 
+## New in 1.1
+
+[Read the evidence audit](docs/evidence.md) for 275 additional SciFact queries, the archived link audit, graded sensitivity bounds and independent double review. The original WidePool cohort remains inconclusive. The combined sample meets the statistical budget. Both benchmarks still lack complete labels.
+
+To keep the same top-k documents and only change their order, use a second system as a preference list. This preserves recall and hit rate at k. Ranking quality still has to pass the same checks.
+
+```sh
+python -m ranklens rerank examples/demo.json keyword hybrid Window -k 3 -o window.json
+python -m ranklens compare window.json keyword Window -k 3 --reference examples/demo.json
+```
+
 ## Try it locally
 
 From the checkout, use Python 3.11 or newer. The core needs no third-party packages, service, GPU, credentials or network connection.

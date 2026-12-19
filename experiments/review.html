@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>人工盲审</title>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <style>
+      :root {
+        --ink: #192232;
+        --muted: #5b6473;
+        --paper: #f4f1ea;
+        --card: #fffdf8;
+        --line: #d8d3c8;
+        --blue: #174f7a;
+        --green: #176b46;
+        --red: #a43838;
+        --amber: #855b12;
+        --shadow: 0 18px 50px rgba(23, 34, 50, 0.09);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 10% 0, rgba(23, 79, 122, 0.12), transparent 32rem), var(--paper);
+        font:
+          16px/1.55 ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      button,
+      input {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #e89a2d;
+        outline-offset: 3px;
+      }
+      .skip {
+        position: fixed;
+        left: 1rem;
+        top: -5rem;
+        z-index: 5;
+        padding: 0.6rem 1rem;
+        border-radius: 0.5rem;
+        color: #fff;
+        background: var(--blue);
+      }
+      .skip:focus {
+        top: 1rem;
+      }
+      .shell {
+        width: min(980px, calc(100% - 2rem));
+        margin: auto;
+      }
+      header {
+        padding: 2rem 0 1rem;
+      }
+      .eyebrow {
+        margin: 0;
+        color: var(--blue);
+        font-size: 0.75rem;
+        font-weight: 850;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0.15rem 0 0;
+        font:
+          700 clamp(2.3rem, 6vw, 4rem)/1 Georgia,
+          serif;
+        letter-spacing: -0.04em;
+      }
+      .subtitle {
+        margin: 0.7rem 0 0;
+        color: var(--muted);
+      }
+      .notice {
+        margin: 0.7rem 0 1rem;
+        padding: 1rem 1.1rem;
+        border-left: 5px solid var(--amber);
+        border-radius: 12px;
+        background: #fff7df;
+        color: #594313;
+      }
+      .notice strong {
+        display: block;
+        margin-bottom: 0.25rem;
+      }
+      .notice p {
+        margin: 0.2rem 0;
+      }
+      .error {
+        padding: 1rem 1.1rem;
+        border: 1px solid #e0b1b1;
+        border-left: 5px solid var(--red);
+        border-radius: 12px;
+        background: #fff7f5;
+      }
+      .error h2 {
+        margin: 0 0 0.25rem;
+        font-size: 1.05rem;
+      }
+      .error p {
+        margin: 0;
+        color: #792c2c;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .error[hidden],
+      #workspace[hidden] {
+        display: none;
+      }
+      .toolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 1rem;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--card);
+        box-shadow: var(--shadow);
+      }
+      .progress-copy {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        color: var(--muted);
+        font-size: 0.82rem;
+        font-weight: 750;
+      }
+      .progress-copy strong {
+        color: var(--ink);
+      }
+      progress {
+        display: block;
+        width: 100%;
+        height: 0.65rem;
+        margin-top: 0.5rem;
+        accent-color: var(--green);
+      }
+      .file-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .button {
+        min-height: 2.65rem;
+        padding: 0.6rem 0.9rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--ink);
+        background: #fff;
+        font-weight: 800;
+      }
+      .button:hover {
+        border-color: var(--blue);
+      }
+      .button.primary {
+        border-color: var(--blue);
+        color: #fff;
+        background: var(--blue);
+      }
+      .button:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+      }
+      .file-button {
+        position: relative;
+        overflow: hidden;
+      }
+      .file-button input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .status {
+        min-height: 1.5rem;
+        margin: 0.25rem 0 0.7rem;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+      .status.error-text {
+        color: var(--red);
+        font-weight: 750;
+      }
+      .status.success {
+        color: var(--green);
+        font-weight: 750;
+      }
+      .review-card {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--card);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .section {
+        padding: 1.25rem 1.4rem;
+      }
+      .section + .section {
+        border-top: 1px solid var(--line);
+      }
+      .label {
+        overflow-wrap: anywhere;
+        margin: 0 0 0.35rem;
+        color: var(--blue);
+        font-size: 0.73rem;
+        font-weight: 850;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .query {
+        margin: 0;
+        font:
+          700 clamp(1.25rem, 3vw, 1.75rem)/1.3 Georgia,
+          serif;
+        overflow-wrap: anywhere;
+      }
+      .doc-title {
+        overflow-wrap: anywhere;
+        margin: 0 0 0.6rem;
+        font-size: 1.1rem;
+      }
+      .doc-text {
+        margin: 0;
+        color: #303a49;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .grade-area {
+        padding: 1.25rem 1.4rem;
+        border-top: 1px solid var(--line);
+        background: #f9f7f1;
+      }
+      .grade-area h2 {
+        margin: 0;
+        font-size: 1rem;
+      }
+      .grade-help {
+        margin: 0.25rem 0 0.9rem;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+      .grade-controls {
+        display: flex;
+        align-items: end;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+      }
+      .field label {
+        display: block;
+        margin: 0 0 0.25rem;
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-weight: 800;
+      }
+      .field input {
+        width: 8rem;
+        min-height: 2.65rem;
+        padding: 0.5rem 0.65rem;
+        border: 1px solid #aaa49a;
+        border-radius: 9px;
+        background: #fff;
+      }
+      .quick {
+        display: flex;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+      }
+      .quick button {
+        min-width: 2.65rem;
+        min-height: 2.65rem;
+        border: 1px solid #b9b3a8;
+        border-radius: 9px;
+        color: var(--blue);
+        background: #fff;
+        font-weight: 900;
+      }
+      .quick button[aria-pressed="true"] {
+        border-color: var(--blue);
+        color: #fff;
+        background: var(--blue);
+      }
+      .navigation {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin: 1rem 0 2rem;
+      }
+      .navigation div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .shortcut {
+        margin: 0.5rem 0 0;
+        color: var(--muted);
+        font-size: 0.75rem;
+        text-align: center;
+      }
+      @media (max-width: 650px) {
+        .toolbar {
+          grid-template-columns: 1fr;
+        }
+        .file-actions {
+          justify-content: flex-start;
+        }
+        .navigation {
+          align-items: stretch;
+        }
+        .navigation,
+        .navigation div {
+          flex-wrap: wrap;
+        }
+        .section,
+        .grade-area {
+          padding: 1rem;
+        }
+        .button {
+          min-height: 2.8rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳至审阅内容</a>
+    <header class="shell">
+      <p class="eyebrow">Offline blind review</p>
+      <h1>人工盲审</h1>
+      <p class="subtitle">仅展示查询和文档。请定期导出进度，关闭页面不会自动保存。</p>
+    </header>
+    <main id="main" class="shell" tabindex="-1">
+      <section class="notice" aria-labelledby="rule-title">
+        <strong id="rule-title">判定规则</strong>
+        <p id="rubric"></p>
+        <p>无法核实时必须跳过，不能凭主题相似性猜测。</p>
+      </section>
+      <section id="fatal" class="error" role="alert" hidden>
+        <h2>无法开始审阅</h2>
+        <p id="fatal-detail"></p>
+      </section>
+      <div id="workspace" hidden>
+        <section class="toolbar" aria-label="审阅进度与文件操作">
+          <div>
+            <div class="progress-copy"><span id="position"></span><strong id="judged"></strong></div>
+            <progress id="progress" value="0" max="1" aria-label="已人工判定进度"></progress>
+          </div>
+          <div class="file-actions">
+            <label class="button file-button"
+              >导入进度<input
+                id="import-file"
+                type="file"
+                accept="application/json,.json"
+                aria-label="选择此前导出的进度 JSON"
+            /></label>
+            <button id="export" class="button primary" type="button">导出已判项</button>
+          </div>
+        </section>
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+        <article class="review-card" aria-labelledby="query-text">
+          <section class="section">
+            <p class="label">查询</p>
+            <h2 id="query-text" class="query"></h2>
+          </section>
+          <section class="section">
+            <p class="label">文档</p>
+            <h3 id="document-title" class="doc-title"></h3>
+            <p id="document-text" class="doc-text"></p>
+          </section>
+          <section class="section">
+            <p class="label" id="pair"></p>
+            <details>
+              <summary>核对来源记录</summary>
+              <p id="trace" class="doc-text"></p>
+            </details>
+          </section>
+          <section class="grade-area" aria-labelledby="grade-heading">
+            <h2 id="grade-heading">人工判定等级</h2>
+            <p id="grade-help" class="grade-help"></p>
+            <div class="grade-controls">
+              <div id="quick" class="quick" aria-label="快捷等级"></div>
+              <div class="field">
+                <label for="grade-input">等级</label
+                ><input id="grade-input" type="number" step="1" inputmode="numeric" />
+              </div>
+              <button id="apply-grade" class="button primary" type="button">确认等级</button>
+            </div>
+          </section>
+        </article>
+        <nav class="navigation" aria-label="审阅项导航">
+          <button id="previous" class="button" type="button">上一项</button>
+          <div>
+            <button id="clear" class="button" type="button">撤销本项</button
+            ><button id="skip" class="button" type="button">跳过</button
+            ><button id="next" class="button" type="button">下一项</button>
+          </div>
+        </nav>
+        <p class="shortcut">按 ← 或 → 翻页，按 S 跳过。焦点位于输入框或按钮时快捷键停用。</p>
+      </div>
+    </main>
+    <script type="application/json" id="review-data">
+      __REVIEW_DATA__
+    </script>
+    <script>
+      (() => {
+        "use strict";
+        const ids = [
+          "fatal",
+          "fatal-detail",
+          "workspace",
+          "position",
+          "judged",
+          "progress",
+          "status",
+          "query-text",
+          "document-title",
+          "document-text",
+          "grade-help",
+          "quick",
+          "grade-input",
+          "apply-grade",
+          "previous",
+          "skip",
+          "next",
+          "export",
+          "import-file",
+        ];
+        const el = Object.fromEntries(ids.map((id) => [id, document.getElementById(id)]));
+        const state = { data: null, index: 0, grades: [] };
+        const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+        function fail(message) {
+          throw new Error(message);
+        }
+        function plainObject(v, path) {
+          if (!v || typeof v !== "object" || Array.isArray(v)) fail(path + " 必须是对象");
+        }
+        function exactKeys(v, keys, path) {
+          const actual = Object.keys(v).sort(),
+            expected = [...keys].sort();
+          if (actual.length !== expected.length || actual.some((x, i) => x !== expected[i]))
+            fail(path + " 字段必须精确为 " + expected.join(", "));
+        }
+        function text(v, path) {
+          if (typeof v !== "string") fail(path + " 必须是字符串");
+        }
+        function validate(data) {
+          plainObject(data, "根数据");
+          exactKeys(
+            data,
+            ["name", "sha256", "max_grade", "items", "queries", "documents", "trace"],
+            "根数据",
+          );
+          text(data.name, "name");
+          text(data.sha256, "sha256");
+          if (!Number.isInteger(data.max_grade) || data.max_grade < 0) fail("max_grade 必须是非负整数");
+          if (!Array.isArray(data.items)) fail("items 必须是数组");
+          plainObject(data.queries, "queries");
+          plainObject(data.documents, "documents");
+          Object.entries(data.queries).forEach(([id, value]) => text(value, "queries." + id));
+          Object.entries(data.documents).forEach(([id, value]) => {
+            plainObject(value, "documents." + id);
+            exactKeys(value, ["title", "text"], "documents." + id);
+            text(value.title, "documents." + id + ".title");
+            text(value.text, "documents." + id + ".text");
+          });
+          const seen = new Set();
+          data.items.forEach((item, i) => {
+            const p = "items[" + i + "]";
+            plainObject(item, p);
+            exactKeys(item, ["query", "document", "grade"], p);
+            text(item.query, p + ".query");
+            text(item.document, p + ".document");
+            if (item.grade !== null) fail(p + ".grade 初始值必须为 null");
+            if (!own(data.queries, item.query)) fail(p + " 缺少 query 映射");
+            if (!own(data.documents, item.document)) fail(p + " 缺少 document 映射");
+            const key = JSON.stringify([item.query, item.document]);
+            if (seen.has(key)) fail("items 包含重复 query/document 对");
+            seen.add(key);
+          });
+          if (
+            !Array.isArray(data.trace) ||
+            data.trace.length !== data.items.length ||
+            !data.trace.every((x) => typeof x === "string")
+          )
+            fail("来源记录缺失");
+          if (data.items.length === 0) fail("items 不能为空");
+          return data;
+        }
+        function setStatus(message, kind = "") {
+          el.status.textContent = message;
+          el.status.className = "status" + (kind ? " " + kind : "");
+        }
+        function current() {
+          return state.data.items[state.index];
+        }
+        function render() {
+          const item = current(),
+            grade = state.grades[state.index],
+            total = state.data.items.length,
+            done = state.grades.filter(Number.isInteger).length;
+          document.getElementById("pair").textContent =
+            state.data.name + " · " + item.query + " / " + item.document;
+          document.getElementById("trace").textContent = state.data.trace[state.index];
+          document.getElementById("rubric").textContent =
+            state.data.max_grade === 1
+              ? "SciFact 按引用关系判定。1 表示有引用，0 表示已核实无引用。"
+              : "NFCorpus 按链接层级判定。2 表示直接引用，1 表示经一页间接引用，0 表示已核实的其余情况。来源冲突时先跳过。";
+          document.getElementById("clear").disabled = grade === null;
+          el.position.textContent = "第 " + (state.index + 1) + " / " + total + " 项";
+          el.judged.textContent = "已判定 " + done + " 项";
+          el.progress.max = total;
+          el.progress.value = done;
+          el.progress.setAttribute("aria-valuetext", "已判定 " + done + " / " + total + " 项");
+          el["query-text"].textContent = state.data.queries[item.query];
+          const doc = state.data.documents[item.document];
+          el["document-title"].textContent = doc.title;
+          el["document-text"].textContent = doc.text;
+          el["grade-help"].textContent =
+            "请输入 0 至 " +
+            state.data.max_grade +
+            " 的整数。当前：" +
+            (grade === null ? "未判定" : grade);
+          el["grade-input"].min = "0";
+          el["grade-input"].max = String(state.data.max_grade);
+          el["grade-input"].value = grade === null ? "" : String(grade);
+          el.quick.replaceChildren();
+          if (state.data.max_grade <= 20) {
+            for (let value = 0; value <= state.data.max_grade; value++) {
+              const b = document.createElement("button");
+              b.type = "button";
+              b.textContent = String(value);
+              b.setAttribute("aria-label", "判定为 " + value);
+              b.setAttribute("aria-pressed", String(grade === value));
+              b.addEventListener("click", () => assign(value));
+              el.quick.append(b);
+            }
+          }
+          el.previous.disabled = state.index === 0;
+          el.next.disabled = state.index === total - 1;
+          el.skip.disabled = state.index === total - 1;
+        }
+        function move(delta) {
+          const next = Math.max(0, Math.min(state.data.items.length - 1, state.index + delta));
+          if (next !== state.index) {
+            state.index = next;
+            setStatus("");
+            render();
+            el["grade-input"].focus();
+          }
+        }
+        function assign(value) {
+          if (!Number.isInteger(value) || value < 0 || value > state.data.max_grade) {
+            setStatus("等级必须是 0 至 " + state.data.max_grade + " 的整数。", "error-text");
+            return;
+          }
+          state.grades[state.index] = value;
+          setStatus("已记录当前判定。", "success");
+          render();
+          if (state.index < state.data.items.length - 1) move(1);
+        }
+        function applyInput() {
+          const raw = el["grade-input"].value.trim();
+          if (raw === "") {
+            setStatus("请输入等级，无法核实时请跳过。", "error-text");
+            return;
+          }
+          assign(Number(raw));
+        }
+        function exportProgress() {
+          const items = [];
+          state.data.items.forEach((item, i) => {
+            if (Number.isInteger(state.grades[i]))
+              items.push({ query: item.query, document: item.document, grade: state.grades[i] });
+          });
+          const payload = { sha256: state.data.sha256, items };
+          const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], {
+            type: "application/json;charset=utf-8",
+          });
+          const url = URL.createObjectURL(blob),
+            a = document.createElement("a");
+          a.href = url;
+          a.download = "review-progress.json";
+          document.body.append(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 0);
+          setStatus("已导出 " + items.length + " 条人工判定。", "success");
+        }
+        function validateImport(data) {
+          plainObject(data, "导入数据");
+          exactKeys(data, ["sha256", "items"], "导入数据");
+          text(data.sha256, "导入 sha256");
+          if (data.sha256 !== state.data.sha256) fail("导入文件的 sha256 指纹与当前数据不一致");
+          if (!Array.isArray(data.items)) fail("导入 items 必须是数组");
+          const allowed = new Map(
+              state.data.items.map((item, i) => [JSON.stringify([item.query, item.document]), i]),
+            ),
+            seen = new Set(),
+            next = Array(state.data.items.length).fill(null);
+          data.items.forEach((item, i) => {
+            const p = "导入 items[" + i + "]";
+            plainObject(item, p);
+            exactKeys(item, ["query", "document", "grade"], p);
+            text(item.query, p + ".query");
+            text(item.document, p + ".document");
+            const key = JSON.stringify([item.query, item.document]);
+            if (!allowed.has(key)) fail(p + " 的 query/document ID 不存在于当前 items");
+            if (seen.has(key)) fail("导入 items 包含重复 query/document 对");
+            seen.add(key);
+            if (!Number.isInteger(item.grade) || item.grade < 0 || item.grade > state.data.max_grade)
+              fail(p + ".grade 必须是 0 至 " + state.data.max_grade + " 的整数");
+            next[allowed.get(key)] = item.grade;
+          });
+          return next;
+        }
+        async function importProgress(file) {
+          try {
+            if (!file) return;
+            const parsed = JSON.parse(await file.text());
+            const next = validateImport(parsed);
+            if (state.grades.some((x, i) => x !== null && x !== next[i]))
+              fail("导入会覆盖当前判定，请先导出并在新页面恢复。");
+            state.grades = next;
+            state.index = Math.max(0, next.indexOf(null));
+            render();
+            setStatus(
+              "导入成功：恢复 " + next.filter(Number.isInteger).length + " 条人工判定。",
+              "success",
+            );
+          } catch (error) {
+            setStatus(
+              "导入失败：" + (error instanceof Error ? error.message : String(error)),
+              "error-text",
+            );
+          } finally {
+            el["import-file"].value = "";
+          }
+        }
+        document.getElementById("clear").addEventListener("click", () => {
+          state.grades[state.index] = null;
+          render();
+          setStatus("已撤销当前判定。");
+        });
+        el["apply-grade"].addEventListener("click", applyInput);
+        el["grade-input"].addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            applyInput();
+          }
+        });
+        el.previous.addEventListener("click", () => move(-1));
+        el.next.addEventListener("click", () => move(1));
+        el.skip.addEventListener("click", () => move(1));
+        el.export.addEventListener("click", exportProgress);
+        el["import-file"].addEventListener("change", (event) => importProgress(event.target.files[0]));
+        document.addEventListener("keydown", (event) => {
+          const tag = event.target.tagName;
+          if (
+            event.repeat ||
+            ["INPUT", "BUTTON", "SELECT", "TEXTAREA", "A"].includes(tag) ||
+            event.target.isContentEditable ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey
+          )
+            return;
+          if (event.key === "ArrowLeft") {
+            event.preventDefault();
+            move(-1);
+          } else if (event.key === "ArrowRight") {
+            event.preventDefault();
+            move(1);
+          } else if (event.key.toLowerCase() === "s") {
+            event.preventDefault();
+            move(1);
+          } else if (/^\d$/.test(event.key) && Number(event.key) <= state.data.max_grade) {
+            event.preventDefault();
+            assign(Number(event.key));
+          }
+        });
+        try {
+          const raw = document.getElementById("review-data").textContent;
+          let parsed;
+          try {
+            parsed = JSON.parse(raw);
+          } catch (_) {
+            fail("内嵌内容不是有效 JSON");
+          }
+          state.data = validate(parsed);
+          state.grades = Array(state.data.items.length).fill(null);
+          document.title = state.data.name + " · 人工盲审";
+          el.workspace.hidden = false;
+          render();
+        } catch (error) {
+          el["fatal-detail"].textContent = error instanceof Error ? error.message : String(error);
+          el.fatal.hidden = false;
+        }
+      })();
+    </script>
+  </body>
+</html>
