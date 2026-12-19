@@ -69,6 +69,22 @@ def check(browser, folder, name, study_name, size):
     page.locator("#previous").click()
     page.locator("#clear").click()
     expect(page.locator("#judged")).to_have_text("已判定 0 项")
+    template = (Path(__file__).resolve().parents[1] / "experiments" / "review.html").read_text(
+        encoding="utf8"
+    )
+    for invalid in (0, 5, 1.5, True):
+        bad = {
+            **data,
+            "max_grade": invalid,
+            "items": [],
+            "queries": {},
+            "documents": {},
+            "trace": [],
+        }
+        page.set_content(template.replace("__REVIEW_DATA__", json.dumps(bad)))
+        expect(page.locator("#fatal")).to_be_visible()
+        expect(page.locator("#fatal-detail")).to_contain_text("max_grade")
+        expect(page.locator("#workspace")).to_be_hidden()
     assert not errors, errors
     page.close()
     print(f"{name}: {size} exact pairs, source trace, progress, stale/duplicate rejection, undo OK")

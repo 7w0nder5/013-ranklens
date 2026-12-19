@@ -470,7 +470,8 @@
           );
           text(data.name, "name");
           text(data.sha256, "sha256");
-          if (!Number.isInteger(data.max_grade) || data.max_grade < 0) fail("max_grade 必须是非负整数");
+          if (!Number.isInteger(data.max_grade) || data.max_grade < 1 || data.max_grade > 4)
+            fail("max_grade 必须是 1 至 4 的整数");
           if (!Array.isArray(data.items)) fail("items 必须是数组");
           plainObject(data.queries, "queries");
           plainObject(data.documents, "documents");
