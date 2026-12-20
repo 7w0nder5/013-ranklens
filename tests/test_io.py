@@ -184,7 +184,7 @@ class Integration(unittest.TestCase):
         link.assert_not_called()
         self.assertEqual(list(self.folder.iterdir()), [])
 
-    def test_late_collision_rolls_back_only_links_we_still_own(self):
+    def test_late_collision_reports_published_paths_and_preserves_replacements(self):
         first, second, third = [self.folder / name for name in ("page", "report", "changes")]
         link = os.link
 
@@ -195,14 +195,49 @@ class Integration(unittest.TestCase):
                 third.write_bytes(b"concurrent")
             link(src, dst)
 
-        with patch("ranklens.output.os.link", side_effect=concurrent_link):
-            status = self.invoke(
-                *self.check, "--html", first, "--json", second, "--hit-changes", third
-            )
+        args = [*self.check, "--html", first, "--json", second, "--hit-changes", third]
+        errors = io.StringIO()
+        with (
+            patch("ranklens.output.os.link", side_effect=concurrent_link),
+            contextlib.redirect_stderr(errors),
+        ):
+            status = main([str(x) for x in args])
+        self.assertIn("Published before failure", errors.getvalue())
+        self.assertIn("page", errors.getvalue())
+        self.assertIn("report", errors.getvalue())
+        self.assertEqual(json.loads(second.read_bytes())["summary"]["n"], 12)
         self.assertEqual(status, 2)
         self.assertEqual(first.read_bytes(), b"replacement")
         self.assertEqual(third.read_bytes(), b"concurrent")
-        self.assertEqual(set(self.folder.iterdir()), {first, third})
+        self.assertEqual(set(self.folder.iterdir()), {first, second, third})
+
+    def test_failure_never_unlinks_a_destination_even_after_an_identity_check(self):
+        first, second = self.folder / "page", self.folder / "report"
+        link, unlink = os.link, Path.unlink
+        attempts = []
+
+        def fail_second(src, dst):
+            if dst == second:
+                raise OSError("second link failed")
+            link(src, dst)
+
+        def replace_before_unlink(path, **kwargs):
+            if path == first:
+                # A different writer replaces the destination at the last instant.
+                attempts.append(path)
+                unlink(first)
+                first.write_bytes(b"foreign")
+            unlink(path, **kwargs)
+
+        with (
+            patch("ranklens.output.os.link", side_effect=fail_second),
+            patch.object(Path, "unlink", replace_before_unlink),
+        ):
+            status = self.invoke(*self.check, "--html", first, "--json", second)
+        self.assertEqual(status, 2)
+        self.assertEqual(attempts, [])
+        self.assertIn("知识库", first.read_text(encoding="utf-8"))
+        self.assertEqual(list(self.folder.iterdir()), [first])
 
     def test_exclusive(self):
         f = self.folder / "original"

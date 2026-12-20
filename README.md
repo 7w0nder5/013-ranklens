@@ -45,7 +45,7 @@ Open `demo.html` and select **EN**, then **Lost hits only**. The synthetic examp
 
 The release also contains a ready-to-open synthetic report, a Python wheel and a single-file CLI. Run `python ranklens.pyz --help` or install the wheel to use `ranklens` directly. Output paths must be new files in existing directories on a filesystem supporting hard links.
 
-Large comparisons write the HTML and JSON in batches of 32 queries. When requesting multiple reports, wait for the command to finish before reading them. RankLens stages all files first and attempts to remove its own links on publication errors. A process crash can still leave a partial set.
+Large comparisons write the HTML and JSON in batches of 32 queries. When requesting multiple reports, wait for the command to finish before reading them. RankLens finishes all temporary files before publishing any of them. A late collision or crash can leave a partial set. If a link fails, the error lists the paths already published. Check those files before retrying with new names. RankLens never removes a published path because another writer could have replaced it.
 
 ## Evaluate a change
 

@@ -72,17 +72,8 @@ def html(report: Report) -> str:
     return "".join(dashboard(report))
 
 
-def _undo_link(tmp: Path, path: Path) -> None:
-    # A competing writer may already have replaced our link. Never follow symlinks.
-    try:
-        if os.path.samestat(tmp.stat(), path.lstat()):
-            path.unlink()
-    except FileNotFoundError:
-        pass
-
-
 def publish_many(outputs: Iterable[tuple[Path, Iterable[str]]]) -> None:
-    """Finish all writes before linking. Roll back our own links on a later failure."""
+    """Stage complete files before linking, and report partial publication."""
     staged = []
     with ExitStack() as cleanup:
         for path, parts in outputs:
@@ -94,11 +85,20 @@ def publish_many(outputs: Iterable[tuple[Path, Iterable[str]]]) -> None:
                 f.flush()
                 os.fsync(f.fileno())
             staged.append((tmp, path))
-        with ExitStack() as rollback:
-            for tmp, path in staged:
+        # A final path can be replaced between a stat and an unlink. Only
+        # clean up private staging names, never a published destination.
+        published: list[str] = []
+        for tmp, path in staged:
+            try:
                 os.link(tmp, path)
-                rollback.callback(_undo_link, tmp, path)
-            rollback.pop_all()
+            except OSError as exc:
+                if not published:
+                    raise
+                raise OSError(
+                    f"could not publish {path}: {exc}. "
+                    f"Published before failure: {encode(published)}"
+                ) from exc
+            published.append(str(path))
 
 
 def publish(path: Path, content: str) -> None:
