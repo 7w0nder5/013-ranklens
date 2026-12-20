@@ -2,6 +2,8 @@
 
 import argparse
 import sys
+from collections.abc import Iterable
+from itertools import chain
 from pathlib import Path
 
 from . import __version__, compare, fuse, read_study, rerank
@@ -9,7 +11,7 @@ from .consensus import consensus
 from .contract import MAX_BYTES, check_reference, parse, read_bytes
 from .evidence import additional_queries
 from .judgments import apply_reviews, study_queue
-from .output import encode, hit_changes, html, publish
+from .output import dashboard, encode, hit_changes, publish, publish_many, report_json
 from .schema import Queue, Study
 from .trec import load_trec
 
@@ -94,12 +96,14 @@ def evaluate(study: Study, args: argparse.Namespace) -> int:
         min_queries=30 if args.min_queries is None else args.min_queries,
         require_judged=args.require_judged,
     )
+    outputs: list[tuple[Path, Iterable[str]]] = []
     if args.html:
-        publish(args.html, html(report))
+        outputs.append((args.html, dashboard(report)))
     if args.json:
-        publish(args.json, encode(report) + "\n")
+        outputs.append((args.json, chain(report_json(report), ["\n"])))
     if args.hit_changes:
-        publish(args.hit_changes, encode(hit_changes(report)) + "\n")
+        outputs.append((args.hit_changes, [encode(hit_changes(report)), "\n"]))
+    publish_many(outputs)
     stats = report["summary"]
     gate = report["gate"]
     print(f"{stats['n']} queries | k={args.k} | {report['evidence']} | gate={gate['status']}")

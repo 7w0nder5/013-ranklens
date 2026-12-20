@@ -1,15 +1,17 @@
 import contextlib
 import io
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from ranklens import compare, read_study
 from ranklens.__main__ import main
 from ranklens.contract import parse, validate
 from ranklens.judgments import review_queue, study_queue
-from ranklens.output import html
+from ranklens.output import encode, html, report_json
 from ranklens.trec import load_trec
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
@@ -89,8 +91,12 @@ class Contract(unittest.TestCase):
                     study_queue(study, "keyword", "hybrid", depth, limit),
                     review_queue(report, limit),
                 )
-        for params in (("keyword", "keyword", 3, 1), ("keyword", "hybrid", 0, 1),
-                       ("keyword", "Hybrid", 3, 1), ("keyword", "hybrid", 3, 0)):
+        for params in (
+            ("keyword", "keyword", 3, 1),
+            ("keyword", "hybrid", 0, 1),
+            ("keyword", "Hybrid", 3, 1),
+            ("keyword", "hybrid", 3, 0),
+        ):
             with self.assertRaises(ValueError):
                 study_queue(study, *params)
 
@@ -152,6 +158,51 @@ class Integration(unittest.TestCase):
         path = self.folder / "same"
         self.assertEqual(self.invoke(*self.check, "--html", path, "--hit-changes", path), 2)
         self.assertFalse(path.exists())
+
+    def test_streamed_reports_match_the_original_encoding(self):
+        study = read_study(self.study)
+        study["queries"] = [
+            {**row, "id": f"{i}-{row['id']}"} for i in range(3) for row in study["queries"]
+        ]
+        study["queries"][0]["text"] = "</script> & 知识库"
+        report = compare(study, "keyword", "hybrid")
+        self.assertEqual("".join(report_json(report)), encode(report))
+        safe = (
+            encode(report).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+        )
+        self.assertIn(safe, html(report))
+
+    def test_second_stage_failure_publishes_nothing(self):
+        with (
+            patch("ranklens.output.os.fsync", side_effect=[None, OSError("disk full")]),
+            patch("ranklens.output.os.link") as link,
+        ):
+            status = self.invoke(
+                *self.check, "--html", self.folder / "a", "--json", self.folder / "b"
+            )
+        self.assertEqual(status, 2)
+        link.assert_not_called()
+        self.assertEqual(list(self.folder.iterdir()), [])
+
+    def test_late_collision_rolls_back_only_links_we_still_own(self):
+        first, second, third = [self.folder / name for name in ("page", "report", "changes")]
+        link = os.link
+
+        def concurrent_link(src, dst):
+            if dst == third:
+                first.unlink()
+                first.write_bytes(b"replacement")
+                third.write_bytes(b"concurrent")
+            link(src, dst)
+
+        with patch("ranklens.output.os.link", side_effect=concurrent_link):
+            status = self.invoke(
+                *self.check, "--html", first, "--json", second, "--hit-changes", third
+            )
+        self.assertEqual(status, 2)
+        self.assertEqual(first.read_bytes(), b"replacement")
+        self.assertEqual(third.read_bytes(), b"concurrent")
+        self.assertEqual(set(self.folder.iterdir()), {first, third})
 
     def test_exclusive(self):
         f = self.folder / "original"
