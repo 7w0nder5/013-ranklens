@@ -308,7 +308,7 @@
           pass: '通过', fail: '未通过', inconclusive: '证据不足', disabled: '已停用',
           synthetic: '合成证据', measured: '实测证据', version: '版本', topK: 'Top k', sha: 'SHA-256',
           margin: '容许 nDCG 降幅', minimum: '最少查询数', maxLostRate: '最大命中丢失率', queriesUnit: '条查询', results: '显示 {shown} / {total} 条',
-          sliceDetails: '分组明细', sliceN: 'n {value}', sliceDelta: 'nDCG 差 {value}', sliceLost: '丢失 {value}', sliceUpper: '上界 {value}', emptySlices: '暂无分组数据', lostOnly: '仅看命中丢失',
+          sliceDetails: '分组明细', sliceN: 'n {value}', sliceDelta: 'nDCG 差 {value}', sliceLost: '丢失 {value}', sliceUpper: '上界 {value}', emptySlices: '暂无分组数据', lostOnly: '仅看命中丢失', lostHit: '命中丢失', gainedHit: '新增命中',
           noResults: '没有符合当前条件的查询。', page: '第 {page} / {pages} 页', baseline: 'Baseline', challenger: 'Challenger', delta: '差值',
           unknown: '未判定', require: '要求全部判定', pooled: '未判定查询文档对', rank: '排名', document: '文档 ID', grade: '相关性等级', before: '变更前', after: '变更后',
           expand: '展开查询 {id}', collapse: '收起查询 {id}',
@@ -330,7 +330,7 @@
           pass: 'Pass', fail: 'Fail', inconclusive: 'Inconclusive', disabled: 'Disabled',
           synthetic: 'Synthetic evidence', measured: 'Measured evidence', version: 'Version', topK: 'Top k', sha: 'SHA-256',
           margin: 'Margin', minimum: 'Minimum queries', maxLostRate: 'Maximum lost-hit rate', queriesUnit: 'queries', results: 'Showing {shown} of {total}',
-          sliceDetails: 'Group details', sliceN: 'n {value}', sliceDelta: 'nDCG delta {value}', sliceLost: 'Lost {value}', sliceUpper: 'Upper {value}', emptySlices: 'No group data', lostOnly: 'Lost hits only',
+          sliceDetails: 'Group details', sliceN: 'n {value}', sliceDelta: 'nDCG delta {value}', sliceLost: 'Lost {value}', sliceUpper: 'Upper {value}', emptySlices: 'No group data', lostOnly: 'Lost hits only', lostHit: 'Lost hit', gainedHit: 'Gained hit',
           noResults: 'No queries match the current filters.', page: 'Page {page} of {pages}', baseline: 'Baseline', challenger: 'Challenger', delta: 'Delta',
           unknown: 'Unjudged', require: 'Full judgments required', pooled: 'Unjudged pairs', rank: 'Rank', document: 'Document ID', grade: 'Relevance grade', before: 'Before', after: 'After',
           expand: 'Expand query {id}', collapse: 'Collapse query {id}',
@@ -429,9 +429,9 @@
       }
       function outcomeFor(row) { return row.delta > 0 ? 'win' : row.delta < 0 ? 'loss' : 'tie'; }
       function activeSummary() { return state.slice === null ? state.data.summary : state.data.slices[state.slice]; }
-      function isLostHit(row) {
-        const hasHit = ids => ids.slice(0, state.data.k).some(id => Object.prototype.hasOwnProperty.call(row.grades, id) && row.grades[id] > 0);
-        return hasHit(row.before) && !hasHit(row.after);
+      function hitChange(row) {
+        if (row.base.hit === row.trial.hit) return null;
+        return row.base.hit > row.trial.hit ? 'lostHit' : 'gainedHit';
       }
       function deltaClass(value) { return value > 0 ? 'delta-up' : value < 0 ? 'delta-down' : 'delta-flat'; }
       function setMessage(kind, title, body) {
@@ -583,14 +583,20 @@
         const query = state.search;
         return state.data.rows.filter(row => {
           const searchMatch = !query || row.id.includes(query) || row.text.includes(query);
-          return searchMatch && (state.slice === null || row.slice === state.slice) && (!state.outcome || outcomeFor(row) === state.outcome) && (!state.lostOnly || isLostHit(row));
+          return searchMatch && (state.slice === null || row.slice === state.slice) && (!state.outcome || outcomeFor(row) === state.outcome) && (!state.lostOnly || hitChange(row) === 'lostHit');
         });
       }
+      let matchingRows = [];
       function renderRows() {
-        const rows = filteredRows(); const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+        matchingRows = filteredRows();
+        renderPage();
+      }
+      function renderPage() {
+        const rows = matchingRows; const pages = Math.max(1, Math.ceil(rows.length / pageSize));
         state.page = Math.min(state.page, pages); const start = (state.page - 1) * pageSize; const visible = rows.slice(start, start + pageSize);
         el['result-count'].textContent = t('results', { shown: rows.length, total: state.data.rows.length }); el['row-list'].replaceChildren();
         if (!visible.length) el['row-list'].append(node('div', 'empty-list', t('noResults')));
+        let closeCurrent = null;
         visible.forEach((row, visibleIndex) => {
           const card = node('article', 'query-card'); const button = node('button', 'query-head'); button.type = 'button';
           const rowKey = start + visibleIndex; const isOpen = state.openId === rowKey; const detailId = `rank-detail-${rowKey}`;
@@ -598,9 +604,33 @@
           button.setAttribute('aria-label', t(isOpen ? 'collapse' : 'expand', { id: row.id }));
           const main = node('div'); const title = node('div', 'query-title'); title.append(node('span', 'query-id', row.id), node('span', 'query-text', row.text)); main.append(title);
           const sub = node('div', 'query-sub'); sub.append(node('span', 'chip', row.slice), node('span', '', `${outcomeFor(row) === 'win' ? t('win') : outcomeFor(row) === 'loss' ? t('loss') : t('tie')}`)); main.append(sub);
+          const change = hitChange(row);
+          if (change) sub.append(node('span', 'chip', t(change)));
           button.append(main, node('span', `query-delta ${deltaClass(row.delta)}`, `nDCG ${number(row.delta, true)}`)); card.append(button);
-          const detail = isOpen ? detailsFor(row, detailId) : node('div'); detail.id = detailId; detail.hidden = !isOpen; card.append(detail);
-          button.addEventListener('click', () => { state.openId = state.openId === rowKey ? null : rowKey; renderRows(); const current = Array.from(el['row-list'].querySelectorAll('[aria-controls]')).find(item => item.getAttribute('aria-controls') === detailId); if (current) current.focus(); });
+          function makeDetail(expanded) {
+            if (expanded) return detailsFor(row, detailId);
+            const placeholder = node('div');
+            placeholder.id = detailId;
+            placeholder.hidden = true;
+            return placeholder;
+          }
+          let detail = makeDetail(isOpen);
+          card.append(detail);
+          function setExpanded(expanded) {
+            const next = makeDetail(expanded);
+            detail.replaceWith(next);
+            detail = next;
+            button.setAttribute('aria-expanded', String(expanded));
+            button.setAttribute('aria-label', t(expanded ? 'collapse' : 'expand', { id: row.id }));
+            state.openId = expanded ? rowKey : null;
+            closeCurrent = expanded ? () => setExpanded(false) : null;
+          }
+          if (isOpen) closeCurrent = () => setExpanded(false);
+          button.addEventListener('click', () => {
+            const wasOpen = state.openId === rowKey;
+            if (closeCurrent) closeCurrent();
+            if (!wasOpen) setExpanded(true);
+          });
           el['row-list'].append(card);
         });
         el.pagination.hidden = pages <= 1; el.previous.disabled = state.page <= 1; el.next.disabled = state.page >= pages;
@@ -634,8 +664,8 @@
       el.slice.addEventListener('change', event => { const index = event.target.selectedIndex; selectSlice(index === 0 ? null : Object.keys(state.data.slices)[index - 1]); });
       el.outcome.addEventListener('change', event => { state.outcome = event.target.value; state.page = 1; state.openId = null; renderRows(); });
       el['lost-only'].addEventListener('change', event => { state.lostOnly = event.target.checked; state.page = 1; state.openId = null; renderRows(); });
-      el.previous.addEventListener('click', () => { if (state.page > 1) { state.page -= 1; state.openId = null; renderRows(); el.search.focus(); } });
-      el.next.addEventListener('click', () => { if (state.page * pageSize < filteredRows().length) { state.page += 1; state.openId = null; renderRows(); el.search.focus(); } });
+      el.previous.addEventListener('click', () => { if (state.page > 1) { state.page -= 1; state.openId = null; renderPage(); el.search.focus(); } });
+      el.next.addEventListener('click', () => { if (state.page * pageSize < matchingRows.length) { state.page += 1; state.openId = null; renderPage(); el.search.focus(); } });
       applyLanguage(); start();
     })();
   </script>

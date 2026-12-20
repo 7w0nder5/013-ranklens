@@ -3,7 +3,7 @@
 import math
 from collections import defaultdict
 
-from .contract import MAX_QUERIES, MAX_RANK, fingerprint, identifier, integer, validate
+from .contract import MAX_QUERIES, fingerprint, integer, validate_pair
 from .judgments import bounds, influences
 from .schema import Gate, Metrics, Query, Report, Row, Study, Summary
 from .statistics import lost_upper, paired_interval
@@ -134,12 +134,7 @@ def compare(
     require_judged: bool = False,
 ) -> Report:
     """Produce a JSON-compatible report. A margin explicitly enables the gate."""
-    systems = validate(study)
-    identifier(baseline, "baseline")
-    identifier(challenger, "challenger")
-    if baseline == challenger or {baseline, challenger} - systems:
-        raise ValueError("choose two distinct systems present in every query")
-    integer(k, 1, MAX_RANK, "k")
+    validate_pair(study, baseline, challenger, k)
     integer(min_queries, 30, MAX_QUERIES, "min_queries")
     if type(require_judged) is not bool:
         raise ValueError("require_judged must be boolean")

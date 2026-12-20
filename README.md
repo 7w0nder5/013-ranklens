@@ -6,6 +6,16 @@
 
 ![RankLens dashboard with aggregate metrics, query groups and uncertainty intervals](docs/dashboard.png)
 
+## Find the regressions behind a flat hit rate
+
+Both demo runs hit 10 of 12 queries at depth 10. From the repository root, use Python 3.11 or later and choose new output paths.
+
+~~~sh
+python -m ranklens compare examples/demo.json keyword hybrid --hit-changes changes.json --html demo.html
+~~~
+
+In changes.json, CS-04 and OPS-03 lost their last known hit. OPS-04 and SDK-03 gained one. Expand OPS-03 in the dashboard to see why the three unjudged results need review. The compact file includes query IDs, slices and counts of distinct unjudged documents in the top-k union. It omits query text and document lists. Check IDs and slice names before sharing.
+
 ## 1.2 · Reproducing 6,970 archival relations
 
 [The new experiment](docs/census.md) checks 2,728,359 claim–paper and page–document pairs in both directions. It preserves all 543 NFCorpus conflicts and tests the effect of 35 missing pages. Window meets the statistical thresholds for archived relations on both datasets. WidePool misses the SciFact loss bound and cannot guarantee the NFCorpus limits under the missing-page stress test.

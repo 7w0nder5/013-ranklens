@@ -13,6 +13,27 @@ def encode(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
 
+def hit_changes(report: Report) -> dict[str, object]:
+    """Collect only queries that gained or lost their last known hit at k."""
+    lost, gained = [], []
+    for row in report["rows"]:
+        before = row["base"]["hit"]
+        if before == row["trial"]["hit"]:
+            continue
+        group = lost if before else gained
+        group.append({"id": row["id"], "slice": row["slice"], "unjudged": row["unjudged"]})
+    return {
+        "sha256": report["sha256"],
+        "evidence": report["evidence"],
+        "baseline": report["baseline"],
+        "challenger": report["challenger"],
+        "k": report["k"],
+        "n": report["summary"]["n"],
+        "lost": lost,
+        "gained": gained,
+    }
+
+
 def html(report: Report) -> str:
     template = files("ranklens").joinpath("dashboard.html").read_text(encoding="utf-8")
     marker = "__RANKLENS_DATA__"

@@ -31,6 +31,17 @@ def check(browser, folder):
     display(report)
     assert page.locator("#report").is_visible()
     assert page.locator(".query-card").count() == 12
+    assert page.get_by_text("命中丢失", exact=True).count() == 2
+    assert page.get_by_text("新增命中", exact=True).count() == 2
+    buttons = page.locator(".query-head")
+    first = buttons.first.element_handle()
+    buttons.first.click()
+    buttons.nth(1).click()
+    assert first.evaluate("node => node.isConnected")
+    assert buttons.first.get_attribute("aria-expanded") == "false"
+    assert page.locator(".rank-table").count() == 2
+    buttons.nth(1).click()
+    assert page.locator(".rank-table").count() == 0
     page.locator("#lost-only").check()
     assert page.locator(".query-card").count() == 2
     page.locator("#lost-only").uncheck()

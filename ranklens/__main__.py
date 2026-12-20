@@ -8,8 +8,8 @@ from . import __version__, compare, fuse, read_study, rerank
 from .consensus import consensus
 from .contract import MAX_BYTES, check_reference, parse, read_bytes
 from .evidence import additional_queries
-from .judgments import apply_reviews, review_queue
-from .output import encode, html, publish
+from .judgments import apply_reviews, study_queue
+from .output import encode, hit_changes, html, publish
 from .schema import Queue, Study
 from .trec import load_trec
 
@@ -37,6 +37,9 @@ def parser() -> argparse.ArgumentParser:
         "--reference", type=Path, help="pin query population, labels and baseline to another study"
     )
     check.add_argument("--json", type=Path, help="new report JSON path")
+    check.add_argument(
+        "--hit-changes", type=Path, help="write lost and gained query IDs without query text"
+    )
     check.add_argument("--margin", type=float, help="enable gate, max mean nDCG loss in [0,1]")
     check.add_argument("--max-lost-rate", type=float, help="hit-loss budget (default 0.05)")
     check.add_argument("--min-queries", type=int, help="required queries per group (default 30)")
@@ -69,6 +72,12 @@ def parser() -> argparse.ArgumentParser:
 
 
 def evaluate(study: Study, args: argparse.Namespace) -> int:
+    paths = [path for path in (args.html, args.json, args.hit_changes) if path]
+    if len({path.resolve() for path in paths}) != len(paths):
+        raise ValueError("report paths must be distinct")
+    for path in paths:
+        if path.exists() or path.is_symlink() or not path.parent.is_dir():
+            raise ValueError(f"expected a new file in an existing directory: {path}")
     if args.reference:
         check_reference(study, read_study(args.reference), args.baseline)
     if args.margin is None and (
@@ -85,18 +94,12 @@ def evaluate(study: Study, args: argparse.Namespace) -> int:
         min_queries=30 if args.min_queries is None else args.min_queries,
         require_judged=args.require_judged,
     )
-    outputs = []
     if args.html:
-        outputs.append((args.html, html(report)))
+        publish(args.html, html(report))
     if args.json:
-        outputs.append((args.json, encode(report) + "\n"))
-    if len({path.resolve() for path, _ in outputs}) != len(outputs):
-        raise ValueError("report paths must be distinct")
-    for path, _ in outputs:
-        if path.exists() or path.is_symlink() or not path.parent.is_dir():
-            raise ValueError(f"expected a new file in an existing directory: {path}")
-    for path, content in outputs:
-        publish(path, content)
+        publish(args.json, encode(report) + "\n")
+    if args.hit_changes:
+        publish(args.hit_changes, encode(hit_changes(report)) + "\n")
     stats = report["summary"]
     gate = report["gate"]
     print(f"{stats['n']} queries | k={args.k} | {report['evidence']} | gate={gate['status']}")
@@ -150,8 +153,7 @@ def run(args: argparse.Namespace) -> int:
                 max_grade=args.max_grade,
             )
         elif args.command == "queue":
-            report = compare(study, args.baseline, args.challenger, k=args.k)
-            result = review_queue(report, args.limit)
+            result = study_queue(study, args.baseline, args.challenger, args.k, args.limit)
         else:
             result = apply_reviews(study, parse(read_bytes(args.reviews)))
     data = encode(result) + "\n"

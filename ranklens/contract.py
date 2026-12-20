@@ -156,3 +156,12 @@ def validate(study: Study) -> set[str]:
                 raise ValueError(f"{path}: repeated document in {name!r}")
     assert systems is not None
     return systems
+
+
+def validate_pair(study: Study, baseline: str, challenger: str, k: int) -> None:
+    systems = validate(study)
+    identifier(baseline, "baseline")
+    identifier(challenger, "challenger")
+    if baseline == challenger or {baseline, challenger} - systems:
+        raise ValueError("choose two distinct systems present in every query")
+    integer(k, 1, MAX_RANK, "k")

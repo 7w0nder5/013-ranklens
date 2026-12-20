@@ -8,6 +8,7 @@ from pathlib import Path
 from ranklens import compare, read_study
 from ranklens.__main__ import main
 from ranklens.contract import parse, validate
+from ranklens.judgments import review_queue, study_queue
 from ranklens.output import html
 from ranklens.trec import load_trec
 
@@ -78,6 +79,21 @@ class Contract(unittest.TestCase):
         self.assertNotIn("__RANKLENS_DATA__", data)
         self.assertNotIn("innerHTML", data)
 
+    def test_direct_queue_matches_report_priorities_across_cutoffs(self):
+        study = self.example()
+        study["queries"].reverse()
+        for depth in (1, 3, 10):
+            report = compare(study, "keyword", "hybrid", k=depth)
+            for limit in (1, 8, 100):
+                self.assertEqual(
+                    study_queue(study, "keyword", "hybrid", depth, limit),
+                    review_queue(report, limit),
+                )
+        for params in (("keyword", "keyword", 3, 1), ("keyword", "hybrid", 0, 1),
+                       ("keyword", "Hybrid", 3, 1), ("keyword", "hybrid", 3, 0)):
+            with self.assertRaises(ValueError):
+                study_queue(study, *params)
+
     def test_precise_ids(self):
         s = self.example()
         s["queries"][0]["runs"]["hybrid"] = ["Restore", "RESTORE"]
@@ -108,6 +124,34 @@ class Integration(unittest.TestCase):
         self.assertEqual(self.invoke(*self.check, "--margin", 0), 2)
         self.assertEqual(self.invoke(*self.check, "--require-judged"), 2)
         self.assertEqual(self.invoke(*self.check, "--margin", "nan"), 2)
+
+    def test_hit_changes_keep_losses_and_gains_separate_even_with_equal_hit_rates(self):
+        path = self.folder / "changes.json"
+        full = self.folder / "report.json"
+        self.assertEqual(self.invoke(*self.check, "--hit-changes", path, "--json", full), 0)
+        changes = json.loads(path.read_bytes())
+        report = json.loads(full.read_bytes())
+        self.assertEqual(changes["sha256"], report["sha256"])
+        self.assertEqual([r["id"] for r in changes["lost"]], ["CS-04", "OPS-03"])
+        self.assertEqual([r["id"] for r in changes["gained"]], ["OPS-04", "SDK-03"])
+        self.assertEqual(changes["lost"][1], {"id": "OPS-03", "slice": "运维", "unjudged": 3})
+        for item in changes["lost"] + changes["gained"]:
+            self.assertEqual(set(item), {"id", "slice", "unjudged"})
+        self.assertEqual(len(changes["lost"]), report["summary"]["lost_hits"])
+
+    def test_hit_changes_respect_cutoff_and_leave_gate_status_intact(self):
+        path = self.folder / "changes.json"
+        status = self.invoke(*self.check, "--margin", 0, "-k", 1, "--hit-changes", path)
+        self.assertEqual(status, 2)
+        changes = json.loads(path.read_bytes())
+        self.assertEqual(changes["k"], 1)
+        self.assertIn("SDK-02", [item["id"] for item in changes["lost"]])
+        self.assertEqual(changes["evidence"], "synthetic")
+
+    def test_hit_change_path_conflict_prevents_other_outputs(self):
+        path = self.folder / "same"
+        self.assertEqual(self.invoke(*self.check, "--html", path, "--hit-changes", path), 2)
+        self.assertFalse(path.exists())
 
     def test_exclusive(self):
         f = self.folder / "original"

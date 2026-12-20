@@ -1,9 +1,9 @@
 """Sensitivity to missing labels in the top-k union of two rankings."""
 
 import math
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 
-from .contract import fingerprint, identifier, integer, validate
+from .contract import fingerprint, identifier, integer, validate, validate_pair
 from .schema import Query, Queue, Report, Study
 
 
@@ -37,22 +37,44 @@ def bounds(
 
 def review_queue(report: Report, limit: int = 100) -> Queue:
     """Blind queue ordered by absolute DCG influence scaled by the known ideal."""
+    rows = ((r["id"], r["grades"], r["before"], r["after"]) for r in report["rows"])
+    return _queue(rows, report["sha256"], report["k"], limit)
+
+
+def study_queue(study: Study, baseline: str, challenger: str, k: int, limit: int) -> Queue:
+    """Rank unjudged pairs directly, without bootstrapping a comparison report."""
+    validate_pair(study, baseline, challenger, k)
+    rows = (
+        (q["id"], q["grades"], q["runs"][baseline][:k], q["runs"][challenger][:k])
+        for q in study["queries"]
+    )
+    return _queue(rows, fingerprint(study), k, limit)
+
+
+def _queue(
+    rows: Iterable[tuple[str, dict[str, int], list[str], list[str]]],
+    digest: str,
+    k: int,
+    limit: int,
+) -> Queue:
     import heapq
 
     integer(limit, 1, 100_000, "limit")
 
     def entries() -> Iterator[tuple[float, str, str]]:
-        for row in report["rows"]:
-            grades = row["grades"]
+        for qid, grades, before, after in rows:
+            weights = influences(before, after, grades)
+            if not weights:
+                continue
             ideal = math.fsum(
                 (2**g - 1) / math.log2(i + 2)
-                for i, g in enumerate(sorted(grades.values(), reverse=True)[: report["k"]])
+                for i, g in enumerate(sorted(grades.values(), reverse=True)[:k])
             )
-            for doc, w in influences(row["before"], row["after"], grades).items():
-                yield (-abs(w) / ideal, row["id"], doc)
+            for doc, w in weights.items():
+                yield (-abs(w) / ideal, qid, doc)
 
     return {
-        "sha256": report["sha256"],
+        "sha256": digest,
         "items": [
             {"query": qid, "document": doc, "grade": None}
             for _, qid, doc in heapq.nsmallest(limit, entries())
