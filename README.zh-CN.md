@@ -18,6 +18,8 @@ python -m ranklens compare examples/demo.json keyword hybrid --hit-changes chang
 
 这份清单只列出命中状态改变的查询，保留查询 ID、分组和两组排名中未判定的文档总数（去重），省去查询正文和文档列表。ID 和分组仍可能含有敏感信息。未判定文档不算已知命中。
 
+[演示输入](examples/demo.json) · [逐条比较](ranklens/analysis.py) · [档案复核](docs/census.md) · [关系测试](tests/test_relations.py)
+
 ## 1.2 版归档关系复现实验
 
 **两个原始数据集的严格全标注门禁仍未通过。** 6,970 对都已核验归档关系，原双人评审队列保持未填写。未被引用或未发现链接，不能据此认定文档不相关。
@@ -92,3 +94,8 @@ python -m ranklens compare reviewed.json keyword hybrid
 在 SciFact 上，第一版神经重排丢失 48 条原命中。修订版降到 6 条，但未见相关文档组仍因样本有限而未获放行。在 NFCorpus 上，固定权重后 nDCG@10 提升约 0.0130。两项实验均保留了未命中查询，[详细记录](docs/results.md) 给出训练过程、失败结果和复现方法。
 
 本项目评估检索证据。生成答案是否正确、线上延迟和实际业务风险需要另行验证。重复查询、标注不全或测试集反复调参都会限制结果的适用范围。核心测试命令为 `python -m unittest discover -s tests -v`。
+
+
+---
+
+[全部项目](https://github.com/7w0nder5)　·　[持续集成](https://github.com/7w0nder5/013-ranklens/actions)

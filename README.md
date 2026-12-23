@@ -16,6 +16,8 @@ python -m ranklens compare examples/demo.json keyword hybrid --hit-changes chang
 
 In changes.json, CS-04 and OPS-03 lost their last known hit. OPS-04 and SDK-03 gained one. Expand OPS-03 in the dashboard to see why the three unjudged results need review. The compact file includes query IDs, slices and counts of distinct unjudged documents in the top-k union. It omits query text and document lists. Check IDs and slice names before sharing.
 
+[Demo input](examples/demo.json) · [Paired analysis](ranklens/analysis.py) · [Archival evidence](docs/census.md) · [Relation tests](tests/test_relations.py)
+
 ## 1.2 · Reproducing 6,970 archival relations
 
 [The new experiment](docs/census.md) checks 2,728,359 claim–paper and page–document pairs in both directions. It preserves all 543 NFCorpus conflicts and tests the effect of 35 missing pages. Window meets the statistical thresholds for archived relations on both datasets. WidePool misses the SciFact loss bound and cannot guarantee the NFCorpus limits under the missing-page stress test.
@@ -108,3 +110,8 @@ On SciFact, a small pairwise neural network lost 48 previously successful querie
 Run `python -m unittest discover -s tests -v` for the standard-library suite. The [release checklist](docs/verification.md) covers browser behavior, packaging, numerical checks and CI.
 
 [MIT license](LICENSE) for this code. Research datasets are separate downloads subject to their own terms.
+
+
+---
+
+[Project index](https://github.com/7w0nder5)　·　[CI runs](https://github.com/7w0nder5/013-ranklens/actions)
