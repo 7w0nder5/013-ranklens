@@ -7,6 +7,7 @@ from itertools import chain
 from pathlib import Path
 
 from . import __version__, compare, fuse, read_study, rerank
+from .analysis import hit_curve
 from .consensus import consensus
 from .contract import MAX_BYTES, check_reference, parse, read_bytes
 from .evidence import additional_queries
@@ -25,14 +26,15 @@ def parser() -> argparse.ArgumentParser:
         p = sub.add_parser(name, help=description, description=description, allow_abbrev=False)
         if name != "trec":
             p.add_argument("study", type=Path)
-        if name in ("compare", "queue", "rerank", "consensus"):
+        if name in ("compare", "queue", "rerank", "consensus", "curve"):
             p.add_argument("baseline")
             p.add_argument("challenger")
             p.add_argument("-k", type=int, default=10)
-        if name != "compare":
+        if name not in ("compare", "curve"):
             p.add_argument("-o", "--output", required=True, type=Path, help="new JSON path")
         return p
 
+    command("curve", "Count lost and gained known hits at every depth from 1 through k.")
     check = command("compare", "Compare two runs and optionally enforce release budgets.")
     check.add_argument("--html", type=Path, help="new offline dashboard path")
     check.add_argument(
@@ -138,6 +140,9 @@ def run(args: argparse.Namespace) -> int:
         result = load_trec(args.qrels, args.runs, name=args.name, evidence=args.evidence)
     else:
         study = read_study(args.study)
+        if args.command == "curve":
+            print(encode(hit_curve(study, args.baseline, args.challenger, k=args.k)))
+            return 0
         if args.command == "compare":
             return evaluate(study, args)
         if args.command == "fuse":

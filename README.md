@@ -6,6 +6,10 @@
 
 ![RankLens dashboard with aggregate metrics, query groups and uncertainty intervals](docs/dashboard.png)
 
+## What if the interface shows only two results?
+
+`python -m ranklens curve examples/demo.json keyword hybrid -k 10` prints a JSON array for depths 1 through 10. At rank one the demo gains five hits and loses four. At depth two it gains two and loses three. The scan finds the first known relevant document in each ranking once per query. Unjudged documents do not count as known hits. The output contains only cutoffs and counts. Use `compare` at the actual display depth for query IDs and uncertainty.
+
 ## Find the regressions behind a flat hit rate
 
 Both demo runs hit 10 of 12 queries at depth 10. From the repository root, use Python 3.11 or later and choose new output paths.

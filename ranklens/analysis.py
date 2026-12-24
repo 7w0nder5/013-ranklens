@@ -9,6 +9,40 @@ from .schema import Gate, Metrics, Query, Report, Row, Study, Summary
 from .statistics import lost_upper, paired_interval
 
 
+def hit_curve(
+    study: Study, baseline: str, challenger: str, *, k: int = 10
+) -> list[dict[str, int]]:
+    """Count changes in known hits at every depth without rerunning inference."""
+    validate_pair(study, baseline, challenger, k)
+    lost = [0] * (k + 2)
+    gained = [0] * (k + 2)
+
+    def first_hit(query: Query, system: str) -> int:
+        for rank, doc in enumerate(query["runs"][system], 1):
+            if rank > k:
+                break
+            if query["grades"].get(doc, 0) > 0:
+                return rank
+        return k + 1
+
+    for query in study["queries"]:
+        before = first_hit(query, baseline)
+        after = first_hit(query, challenger)
+        if before == after:
+            continue
+        # Only cutoffs between the two first hits see a change.
+        counts = lost if before < after else gained
+        counts[min(before, after)] += 1
+        counts[max(before, after)] -= 1
+
+    rows = []
+    for depth in range(1, k + 1):
+        lost[depth] += lost[depth - 1]
+        gained[depth] += gained[depth - 1]
+        rows.append({"k": depth, "lost": lost[depth], "gained": gained[depth]})
+    return rows
+
+
 def _metrics(ranking: list[str], grades: dict[str, int], ideal: float, positives: int) -> Metrics:
     gains = [grades.get(doc, 0) for doc in ranking]
     hits = [rank for rank, grade in enumerate(gains, 1) if grade > 0]
