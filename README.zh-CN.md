@@ -20,6 +20,8 @@ python -m ranklens compare examples/demo.json keyword hybrid --hit-changes chang
 
 [演示输入](examples/demo.json) · [逐条比较](ranklens/analysis.py) · [档案复核](docs/census.md) · [关系测试](tests/test_relations.py)
 
+当前源码生成的网页可勾选「仅看新增命中」定位 OPS-04 和 SDK-03。两项都勾选可以一起复查四条变化。「导出全部命中变化」与 `--hit-changes` 一致，始终覆盖整份比较，不受当前搜索词、分组或页码影响。页面顶部的 JSON 按钮仍导出完整报告。
+
 ## 1.2 版归档关系复现实验
 
 **两个原始数据集的严格全标注门禁仍未通过。** 6,970 对都已核验归档关系，原双人评审队列保持未填写。未被引用或未发现链接，不能据此认定文档不相关。

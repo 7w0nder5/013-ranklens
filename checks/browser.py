@@ -9,7 +9,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 from ranklens import compare, read_study
-from ranklens.output import html
+from ranklens.output import hit_changes, html
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -44,7 +44,17 @@ def check(browser, folder):
     assert page.locator(".rank-table").count() == 0
     page.locator("#lost-only").check()
     assert page.locator(".query-card").count() == 2
+    page.locator("#gained-only").check()
+    assert page.locator(".query-card").count() == 4
     page.locator("#lost-only").uncheck()
+    assert page.locator(".query-card").count() == 2
+    assert "SDK-03" in page.locator("#row-list").inner_text()
+    page.locator("#search").fill("OPS-04")
+    assert page.locator(".query-card").count() == 1
+    with page.expect_download() as changes:
+        page.locator("#download-changes").click()
+    assert json.loads(changes.value.path().read_bytes()) == hit_changes(report)
+    page.locator("#gained-only").uncheck()
     page.locator("#search").fill("OPS-03")
     assert page.locator(".query-card").count() == 1
     page.locator(".query-head").click()
@@ -75,6 +85,7 @@ def check(browser, folder):
             display(invalid)
             assert page.locator("#message").is_visible()
             assert page.locator("#download").is_disabled()
+            assert page.locator("#download-changes").is_disabled()
     attack = "</script><img src=x onerror=window.pwned=1>"
     study["queries"][0]["text"] = attack
     study["queries"][0]["slice"] = "__proto__"
@@ -90,9 +101,14 @@ def check(browser, folder):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--channel")
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--channel")
+    choice.add_argument("--edge", type=Path, help="Absolute path to an installed Microsoft Edge executable")
+    options = parser.parse_args()
+    if options.edge and (not options.edge.is_absolute() or not options.edge.is_file()):
+        parser.error("--edge must name an installed executable")
     with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
-        browser = p.chromium.launch(headless=True, channel=parser.parse_args().channel)
+        browser = p.chromium.launch(headless=True, channel=options.channel, executable_path=options.edge)
         try:
             check(browser, Path(tmp))
         finally:

@@ -129,7 +129,7 @@
     .safety-stat { margin: .75rem 0 0; padding: .6rem .7rem; border-radius: 9px; color: var(--blue-deep); background: #eaf1f4; font-size: .8rem; font-weight: 750; }
     .judgment-stat { margin: .55rem 0 0; padding: .6rem .7rem; border: 1px solid #d4c39e; border-radius: 9px; color: #6f4d12; background: #fbf4e5; font-size: .8rem; font-weight: 750; }
     .controls {
-      display: grid; grid-template-columns: minmax(14rem, 2fr) repeat(2, minmax(9rem, 1fr)) auto auto; gap: .7rem; align-items: end;
+      display: grid; grid-template-columns: minmax(14rem, 2fr) repeat(2, minmax(9rem, 1fr)) auto; gap: .7rem; align-items: end;
       padding: .9rem; border: 1px solid var(--line); border-radius: 15px; background: var(--surface);
     }
     .field label { display: block; margin: 0 0 .3rem .1rem; color: var(--muted); font-size: .75rem; font-weight: 800; }
@@ -137,7 +137,14 @@
     .result-count { min-height: 2.65rem; display: flex; align-items: center; padding: 0 .3rem; color: var(--muted); font-size: .84rem; white-space: nowrap; }
     .check-field { min-height: 2.65rem; display: flex; align-items: center; gap: .45rem; padding: .45rem .2rem; color: var(--ink); font-size: .8rem; font-weight: 750; white-space: nowrap; }
     .check-field input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--blue); }
+    .hit-controls { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; margin-top: .7rem; }
+    .hit-controls .button { margin-left: auto; }
+    .hit-controls small { color: var(--muted); font-size: .8rem; }
     .row-list { display: grid; gap: .65rem; margin-top: .8rem; }
+    @media (max-width: 550px) {
+      .hit-controls .button { width: 100%; }
+      .hit-controls { gap: .25rem .75rem; }
+    }
     .query-card { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: clip; }
     .query-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .8rem; align-items: start; width: 100%; padding: .9rem 1rem; border: 0; color: inherit; background: transparent; text-align: left; }
     .query-head:hover { background: #f9f7f1; }
@@ -274,11 +281,19 @@
             <label for="outcome" data-i18n="outcomeLabel">结果</label>
             <select id="outcome"></select>
           </div>
+          <div id="result-count" class="result-count" role="status" aria-live="polite"></div>
+        </div>
+        <div class="hit-controls">
           <label class="check-field" for="lost-only">
             <input id="lost-only" type="checkbox">
             <span data-i18n="lostOnly">仅看命中丢失</span>
           </label>
-          <div id="result-count" class="result-count" role="status" aria-live="polite"></div>
+          <label class="check-field" for="gained-only">
+            <input id="gained-only" type="checkbox">
+            <span data-i18n="gainedOnly">仅看新增命中</span>
+          </label>
+          <small data-i18n="bothChanges">两项都选可查看所有命中变化。</small>
+          <button class="button" id="download-changes" type="button" data-i18n="allChanges" disabled>导出全部命中变化</button>
         </div>
         <div id="row-list" class="row-list"></div>
         <nav id="pagination" class="pagination" aria-label="Pagination" hidden>
@@ -317,6 +332,7 @@
           outcomeAlt: '胜 {wins}，平 {ties}，负 {losses}', ciAlt: 'nDCG 差值 {delta}，95% 区间 [{low}, {high}]',
           safetyStat: '前 k 丢失命中：{hits} 条 · 单侧 95% Clopper-Pearson 上界：{upper}',
           judgmentRange: '未判定文档补 0/1 的 nDCG 差值范围：[{low}, {high}]',
+          gainedOnly: '仅看新增命中', bothChanges: '两项都选可查看所有命中变化。', allChanges: '导出全部命中变化',
           downloaded: 'JSON 下载已开始。', noReasons: '门禁未提供原因。'
         },
         en: {
@@ -339,14 +355,16 @@
           outcomeAlt: '{wins} wins, {ties} ties, {losses} losses', ciAlt: 'nDCG delta {delta}, 95% interval [{low}, {high}]',
           safetyStat: 'Top-k lost hits: {hits} · one-sided 95% Clopper-Pearson upper bound: {upper}',
           judgmentRange: 'nDCG delta range from assigning 0/1 to unjudged documents: [{low}, {high}]',
+          gainedOnly: 'Gained hits only', bothChanges: 'Select both to see either change.', allChanges: 'Export all hit changes',
           downloaded: 'JSON download started.', noReasons: 'No gate reason was provided.'
         }
       };
 
       const metricKeys = ['ndcg', 'recall', 'mrr', 'hit'];
       const pageSize = 50;
-      const state = { lang: 'zh', data: null, errorDetail: '', raw: '', search: '', slice: null, outcome: '', lostOnly: false, page: 1, openId: null };
+      const state = { lang: 'zh', data: null, errorDetail: '', raw: '', search: '', slice: null, outcome: '', lostOnly: false, gainedOnly: false, page: 1, openId: null };
       const el = Object.fromEntries([
+        'gained-only','download-changes',
         'loading','message','message-title','message-body','report','language','download','report-name','meta','gate','gate-status','gate-detail',
         'score-grid','outcomes','slice-list','ci-axis','safety-stat','judgment-stat','gate-reasons','search','slice','outcome','lost-only','result-count','row-list','pagination','previous','next','page-label'
       ].map(id => [id, document.getElementById(id)]));
@@ -547,6 +565,7 @@
         el.outcome.replaceChildren(option('', t('allOutcomes')), option('win', t('win')), option('tie', t('tie')), option('loss', t('loss')));
         el.outcome.value = currentOutcome;
         el['lost-only'].checked = state.lostOnly;
+        el['gained-only'].checked = state.gainedOnly;
       }
       function selectSlice(name, focusIndex = null) {
         state.slice = name; state.page = 1; state.openId = null; renderScores(); renderVisuals(); renderFilters(); renderRows();
@@ -583,7 +602,11 @@
         const query = state.search;
         return state.data.rows.filter(row => {
           const searchMatch = !query || row.id.includes(query) || row.text.includes(query);
-          return searchMatch && (state.slice === null || row.slice === state.slice) && (!state.outcome || outcomeFor(row) === state.outcome) && (!state.lostOnly || hitChange(row) === 'lostHit');
+          const change = hitChange(row);
+          const matchesHit = (!state.lostOnly && !state.gainedOnly) ||
+            (state.lostOnly && change === 'lostHit') || (state.gainedOnly && change === 'gainedHit');
+          return searchMatch && matchesHit && (state.slice === null || row.slice === state.slice) &&
+            (!state.outcome || outcomeFor(row) === state.outcome);
         });
       }
       let matchingRows = [];
@@ -645,6 +668,7 @@
           let parsed;
           try { parsed = JSON.parse(state.raw); } catch (_) { throw new Error(t('invalidJson')); }
           state.data = validate(parsed); el.loading.hidden = true; el.message.hidden = true; el.report.hidden = false; el.download.disabled = false;
+          el['download-changes'].disabled = false;
           render();
           if (state.data.rows.length === 0) setMessage('empty', t('emptyTitle'), t('emptyBody'));
           if (state.data.rows.length === 0) { el.report.hidden = false; el.message.setAttribute('role', 'status'); }
@@ -655,15 +679,36 @@
       }
 
       el.language.addEventListener('click', () => { state.lang = state.lang === 'zh' ? 'en' : 'zh'; applyLanguage(); });
-      el.download.addEventListener('click', () => {
-        if (!state.data) return;
-        const blob = new Blob([JSON.stringify(state.data, null, 2) + '\n'], { type: 'application/json;charset=utf-8' });
-        const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'ranklens-report.json'; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 0);
+      function saveJson(data, name) {
+        const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = name;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+      }
+      el.download.addEventListener('click', () => saveJson(state.data, 'ranklens-report.json'));
+      el['download-changes'].addEventListener('click', () => {
+        // Same projection as --hit-changes. Never use the current page or
+        // filters to decide which losses and gains belong in this file.
+        const { sha256, evidence, baseline, challenger, k, summary, rows } = state.data;
+        const lost = [], gained = [];
+        for (const row of rows) {
+          const change = hitChange(row);
+          if (change === null) continue;
+          const { id, slice, unjudged } = row;
+          (change === 'lostHit' ? lost : gained).push({ id, slice, unjudged });
+        }
+        saveJson({ sha256, evidence, baseline, challenger, k, n: summary.n, lost, gained }, 'ranklens-hit-changes.json');
       });
       el.search.addEventListener('input', event => { state.search = event.target.value; state.page = 1; state.openId = null; renderRows(); });
       el.slice.addEventListener('change', event => { const index = event.target.selectedIndex; selectSlice(index === 0 ? null : Object.keys(state.data.slices)[index - 1]); });
       el.outcome.addEventListener('change', event => { state.outcome = event.target.value; state.page = 1; state.openId = null; renderRows(); });
       el['lost-only'].addEventListener('change', event => { state.lostOnly = event.target.checked; state.page = 1; state.openId = null; renderRows(); });
+      el['gained-only'].addEventListener('change', event => { state.gainedOnly = event.target.checked; state.page = 1; state.openId = null; renderRows(); });
       el.previous.addEventListener('click', () => { if (state.page > 1) { state.page -= 1; state.openId = null; renderPage(); el.search.focus(); } });
       el.next.addEventListener('click', () => { if (state.page * pageSize < matchingRows.length) { state.page += 1; state.openId = null; renderPage(); el.search.focus(); } });
       applyLanguage(); start();
