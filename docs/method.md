@@ -23,6 +23,14 @@ Intervals are pointwise. They assume independent representative queries and fixe
 
 ## Missing judgments
 
+### How many lost hits survive every completion?
+
+Run `python -m ranklens curve examples/demo.json keyword hybrid --bounds`. The known-hit columns stay unchanged. At each cutoff, the minimum lost count includes a query only when the baseline has a known positive and the challenger has neither a known positive nor an unjudged document. The maximum needs the challenger to have no known positive. The baseline must then have a known positive or an unjudged document absent from the challenger prefix. One document receives the same label in both runs. Swap the runs to bound gains.
+
+Each missing document can contribute from its first rank in one list until it appears in the other or that other list hits. Merge these intervals in rank order and update difference arrays. The extra scan is linear in the number of examined ranks plus the number of cutoffs. It does not enumerate completions. The extrema are pointwise across depths and directions. A single assignment need not attain all of them together. These deterministic counts have no sampling confidence attached and never change a gate.
+
+### nDCG sensitivity
+
 For each unjudged document in either top-k list, define its weight as the challenger discount minus the baseline discount. A missing rank contributes zero. Let D be the known DCG difference. If exactly m unknown documents become grade 1, the new numerator is D plus the sum of their weights. The ideal denominator depends only on m because all new positives have the same grade. They append after the known positives until rank k.
 
 For fixed m the smallest m weights minimize the numerator and the largest m maximize it. Sort once and scan both ends over all m, including zero. This gives both extrema in O(k log k) time after computing the known ideal. Per-query choices are independent, so averaging extrema gives the macro bounds. Tests compare the algorithm to exhaustive assignments. These are sensitivity bounds over binary labels on the observed pool, not probability intervals. Higher missing grades and additional relevant documents outside the pool are excluded.

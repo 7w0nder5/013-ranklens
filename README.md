@@ -10,6 +10,8 @@
 
 `python -m ranklens curve examples/demo.json keyword hybrid -k 10` prints a JSON array for depths 1 through 10. At rank one the demo gains five hits and loses four. At depth two it gains two and loses three. The scan finds the first known relevant document in each ranking once per query. Unjudged documents do not count as known hits. The output contains only cutoffs and counts. Use `compare` at the actual display depth for query IDs and uncertainty.
 
+Add [`--bounds`](docs/method.md#how-many-lost-hits-survive-every-completion) to check how missing labels could change these counts. At depth two the demo can lose anywhere from zero to three hits, while at least one gain survives every completion. The same unjudged document gets one label across both rankings.
+
 ## Find the regressions behind a flat hit rate
 
 Both demo runs hit 10 of 12 queries at depth 10. From the repository root, use Python 3.11 or later and choose new output paths.

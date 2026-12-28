@@ -3,7 +3,7 @@
 import math
 
 from .contract import MAX_QUERIES, integer
-from .judgments import influences
+from .judgments import bounds, influences
 from .schema import Row
 from .statistics import lost_upper
 
@@ -50,23 +50,52 @@ def graded_range(row: Row, k: int, max_grade: int) -> tuple[float, float]:
         discounts.append(discounts[-1] + 1 / math.log2(rank + 1))
     counts = [sum(v >= g for v in grades.values()) for g in range(1, max_grade + 1)]
     ideal = math.fsum(2**i * discounts[min(k, c)] for i, c in enumerate(counts))
+    if max_grade == 1:
+        lo, hi = bounds(weights, counts[0], k, ideal, row["delta"])
+        return lo, hi
     width = len(weights) + 1
+    denominators = [
+        [2**layer * discounts[min(k, known + m)] for m in range(width)]
+        for layer, known in enumerate(counts)
+    ]
 
     def extreme(sign: int) -> float:
         gains = [0.0]
         for w in sorted((sign * x for x in weights.values()), reverse=True):
             gains.append(gains[-1] + w)
-        low, high = -1.0, 1.0
+        numerators = [[2**layer * g for g in gains] for layer in range(max_grade)]
+        fixed = sign * row["delta"] * ideal
+
+        def optimum(ratio: float) -> tuple[float, float]:
+            # Carry the maximizing completion's numerator and denominator.
+            # Descending m lets the suffix maximum use the old layer in place.
+            num, den = [fixed] * width, [0.0] * width
+            for ns, ds in zip(numerators, denominators, strict=True):
+                best = -math.inf
+                left = right = 0.0
+                for m in range(width - 1, -1, -1):
+                    score = num[m] - ratio * den[m]
+                    if score > best:
+                        best, left, right = score, num[m], den[m]
+                    num[m] = left + ns[m]
+                    den[m] = right + ds[m]
+            i = max(range(width), key=lambda j: num[j] - ratio * den[j])
+            return num[i], den[i]
+
+        # The all-zero completion provides a feasible starting ratio. If
+        # F(r)=max(N-rD), no completion can beat r by more than F(r)/ideal.
+        low, high = sign * row["delta"], 1.0
+        for _ in range(12):
+            num, den = optimum(low)
+            high = min(high, low + max(0.0, num - low * den) / ideal)
+            low = max(low, num / den)
+            if high - low <= 1e-13:
+                return high
+        # Retain bounded work even on a sequence of nearly tied completions.
         for _ in range(48):
             ratio = (low + high) / 2
-            best = [0.0] * width
-            for layer, known in enumerate(counts):
-                # The previous layer may include at least as many unknowns.
-                for m in range(width - 2, -1, -1):
-                    best[m] = max(best[m], best[m + 1])
-                for m in range(width):
-                    best[m] += 2**layer * (gains[m] - ratio * discounts[min(k, known + m)])
-            if sign * row["delta"] * ideal + max(best) >= 0:
+            num, den = optimum(ratio)
+            if num >= ratio * den:
                 low = ratio
             else:
                 high = ratio

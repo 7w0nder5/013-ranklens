@@ -10,12 +10,19 @@ from .statistics import lost_upper, paired_interval
 
 
 def hit_curve(
-    study: Study, baseline: str, challenger: str, *, k: int = 10
+    study: Study, baseline: str, challenger: str, *, k: int = 10, bounds: bool = False
 ) -> list[dict[str, int]]:
-    """Count changes in known hits at every depth without rerunning inference."""
+    """Count known hit changes and optionally bound them over missing judgments."""
     validate_pair(study, baseline, challenger, k)
+    if type(bounds) is not bool:
+        raise ValueError("bounds must be boolean")
     lost = [0] * (k + 2)
     gained = [0] * (k + 2)
+    limits = {
+        key: [0] * (k + 2)
+        for key in ("lost_min", "lost_max", "gained_min", "gained_max")
+        if bounds
+    }
 
     def first_hit(query: Query, system: str) -> int:
         for rank, doc in enumerate(query["runs"][system], 1):
@@ -25,9 +32,23 @@ def hit_curve(
                 return rank
         return k + 1
 
+    def missing(query: Query, system: str, hit: int) -> dict[str, int]:
+        return {
+            doc: i
+            for i, doc in enumerate(query["runs"][system][: hit - 1], 1)
+            if doc not in query["grades"]
+        }
+
     for query in study["queries"]:
         before = first_hit(query, baseline)
         after = first_hit(query, challenger)
+        if bounds:
+            # An unknown helps only while the other list has no known hit
+            # and that same document is absent there. Keep ranks in order.
+            left = missing(query, baseline, before)
+            right = missing(query, challenger, after)
+            _hit_limits(before, after, left, right, limits["lost_min"], limits["lost_max"])
+            _hit_limits(after, before, right, left, limits["gained_min"], limits["gained_max"])
         if before == after:
             continue
         # Only cutoffs between the two first hits see a change.
@@ -39,8 +60,43 @@ def hit_curve(
     for depth in range(1, k + 1):
         lost[depth] += lost[depth - 1]
         gained[depth] += gained[depth - 1]
-        rows.append({"k": depth, "lost": lost[depth], "gained": gained[depth]})
+        row = {"k": depth, "lost": lost[depth], "gained": gained[depth]}
+        for key, series in limits.items():
+            series[depth] += series[depth - 1]
+            row[key] = series[depth]
+        rows.append(row)
     return rows
+
+
+def _hit_limits(
+    hit: int,
+    other_hit: int,
+    unknown: dict[str, int],
+    other_unknown: dict[str, int],
+    minimum: list[int],
+    maximum: list[int],
+) -> None:
+    """Add depths where only the first run hits, definitely or possibly."""
+    stop = next(iter(other_unknown.values()), other_hit)
+    if hit < stop:
+        minimum[hit] += 1
+        minimum[stop] -= 1
+    # Merge overlapping possible-hit intervals on the fly. A query can
+    # count only once at a given cutoff, even with many missing labels.
+    covered = 0
+    for doc, start in unknown.items():
+        if start >= other_hit:
+            break
+        stop = other_unknown.get(doc, other_hit)
+        start = max(start, covered)
+        if start < stop:
+            maximum[start] += 1
+            maximum[stop] -= 1
+            covered = stop
+    start = max(hit, covered)
+    if start < other_hit:
+        maximum[start] += 1
+        maximum[other_hit] -= 1
 
 
 def _metrics(ranking: list[str], grades: dict[str, int], ideal: float, positives: int) -> Metrics:

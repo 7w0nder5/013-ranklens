@@ -34,7 +34,10 @@ def parser() -> argparse.ArgumentParser:
             p.add_argument("-o", "--output", required=True, type=Path, help="new JSON path")
         return p
 
-    command("curve", "Count lost and gained known hits at every depth from 1 through k.")
+    curve = command("curve", "Count lost and gained known hits at every depth from 1 through k.")
+    curve.add_argument(
+        "--bounds", action="store_true", help="include exact extrema over missing hit labels"
+    )
     check = command("compare", "Compare two runs and optionally enforce release budgets.")
     check.add_argument("--html", type=Path, help="new offline dashboard path")
     check.add_argument(
@@ -141,7 +144,8 @@ def run(args: argparse.Namespace) -> int:
     else:
         study = read_study(args.study)
         if args.command == "curve":
-            print(encode(hit_curve(study, args.baseline, args.challenger, k=args.k)))
+            rows = hit_curve(study, args.baseline, args.challenger, k=args.k, bounds=args.bounds)
+            print(encode(rows))
             return 0
         if args.command == "compare":
             return evaluate(study, args)

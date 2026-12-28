@@ -104,6 +104,27 @@ class Evidence(unittest.TestCase):
         with self.assertRaises(ValueError):
             graded_range(row, 10, 2)
 
+    def test_graded_bounds_with_asymmetric_runs_and_feasible_negative_extrema(self):
+        from ranklens.analysis import _row
+
+        rng = random.Random(566)
+        for _ in range(50):
+            q = fixture()["queries"][0]
+            ceiling = rng.randint(1, 4)
+            k = rng.randint(1, 6)
+            q["runs"] = {t: rng.sample(list("abcxz"), rng.randint(0, 5)) for t in "ab"}
+            q["grades"]["a"] = ceiling
+            q["grades"]["outside"] = rng.randint(1, ceiling)
+            row = _row(q, "a", "b", k)
+            lo, hi = graded_range(row, k, ceiling)
+            pool = sorted(set(row["before"] + row["after"]) - q["grades"].keys())
+            deltas = []
+            for grades in itertools.product(range(ceiling + 1), repeat=len(pool)):
+                q["grades"].update(zip(pool, grades, strict=True))
+                deltas.append(_row(q, "a", "b", k)["delta"])
+            self.assertAlmostEqual(lo, min(deltas), places=11)
+            self.assertAlmostEqual(hi, max(deltas), places=11)
+
 
 class DoubleReview(unittest.TestCase):
     def setUp(self):

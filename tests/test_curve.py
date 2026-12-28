@@ -12,6 +12,27 @@ from ranklens.output import hit_changes
 
 
 class HitCurve(unittest.TestCase):
+    def test_missing_hit_bounds_against_shared_label_completions(self):
+        # One known hit, one known miss and three unjudged documents.
+        query = {"id": "q", "text": "", "slice": "all", "grades": {"p": 2, "z": 0}}
+        study = {"name": "bounds", "version": 1, "evidence": "synthetic", "queries": [query]}
+        runs = ["", "p", "x", "xy", "yzx", "zxyp", "yxzp", "pzy", "yzpx", "xywzp", "zwyxp"]
+        completions = [{"p"} | set(docs) for docs in itertools.chain.from_iterable(
+            itertools.combinations("xyw", n) for n in range(4)
+        )]
+        for a, b in itertools.product(runs, repeat=2):
+            query["runs"] = {"A": list(a), "B": list(b)}
+            rows = hit_curve(study, "A", "B", k=6, bounds=True)
+            for k, row in enumerate(rows, 1):
+                for key, left, right in (("lost", a, b), ("gained", b, a)):
+                    outcomes = [
+                        int(bool(s.intersection(left[:k])) and not s.intersection(right[:k]))
+                        for s in completions
+                    ]
+                    self.assertEqual(row[key], outcomes[0])
+                    self.assertEqual(row[key + "_min"], min(outcomes))
+                    self.assertEqual(row[key + "_max"], max(outcomes))
+
     def test_each_depth_agrees_with_independent_comparisons(self):
         runs = [[], ["unknown"], ["a"], ["unknown", "a"], ["b", "unknown", "a"], ["a", "b"]]
         study = {
@@ -52,3 +73,9 @@ class HitCurve(unittest.TestCase):
         self.assertEqual(rows[0], {"k": 1, "lost": 4, "gained": 5})
         self.assertEqual(rows[1], {"k": 2, "lost": 3, "gained": 2})
         self.assertEqual(rows[-1], {"k": 10, "lost": 2, "gained": 2})
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(main(["curve", str(path), "keyword", "hybrid", "--bounds"]), 0)
+        depth = json.loads(output.getvalue())[1]
+        self.assertEqual((depth["lost_min"], depth["lost_max"]), (0, 3))
+        self.assertEqual((depth["gained_min"], depth["gained_max"]), (1, 2))

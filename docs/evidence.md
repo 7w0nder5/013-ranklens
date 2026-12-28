@@ -50,7 +50,9 @@ The binary sensitivity range is insufficient for NFCorpus. For the remaining unj
 
 ### Computing graded bounds
 
-Each grade g contributes layers of size 1, 2, …, 2^(g−1) with successive doubling. For any fixed histogram of missing grades, assign the highest grades to the largest signed differences in rank discount. By pairwise exchange this maximizes the numerator for that histogram. The ideal denominator depends only on grade counts. At layer j the number of new positives m must be no larger than at layer j−1. A suffix maximum over the previous layer enforces this nesting. For a trial ratio r the dynamic program maximizes numerator minus r times the ideal denominator. Bisect over [−1, 1] for 48 iterations, reversing signs for the lower endpoint. Tests compare extrema with exhaustive enumeration for ceilings 1 through 4.
+Each grade g contributes layers of size 1, 2, …, 2^(g−1) with successive doubling. For any fixed histogram of missing grades, assign the highest grades to the largest signed differences in rank discount. By pairwise exchange this maximizes the numerator for that histogram. The ideal denominator depends only on grade counts. At layer j the number of new positives m must be no larger than at layer j−1. A suffix maximum over the previous layer enforces this nesting.
+
+For a feasible ratio r, the dynamic program finds the completion maximizing F(r) = N − rD and retains both N and D. Its ratio N/D gives the next feasible value. The known ideal DCG is positive and bounds every completed denominator from below, so the best ratio is at most r + F(r) / known_ideal. Stop when the remaining bracket is at most 10⁻¹³ wide. After twelve updates, switch to 48 bisections if needed. Reverse signs for the lower endpoint. Binary grades use the simpler sorted scan. [Tests](../tests/test_evidence.py) compare both endpoints against exhaustive assignments including off-list positives, partial lists and tied ranks.
 
 ## Reproduce with verified archives
 
